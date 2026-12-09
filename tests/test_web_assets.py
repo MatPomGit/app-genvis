@@ -31,12 +31,16 @@ class MediaPipeAssetTests(unittest.TestCase):
                     self.assertTrue(source.is_file(),f"missing {kind} positive fixture")
                     self.assertLessEqual(source.stat().st_size,8*1024*1024)
                     shutil.copyfile(source,app/f"positive-{kind}.jpg")
-            # Exercise the actual application's CSP, not a duplicate policy.
+            # Derive the harness CSP from the application. Only the harness
+            # may embed the unchanged same-origin application for DOM testing.
             html=(app/"index.html").read_text(encoding="utf-8")
             policy=re.search(r'<meta http-equiv="Content-Security-Policy" content="[^"]+">',html)
             self.assertIsNotNone(policy)
+            self.assertNotIn("frame-src",policy.group(0))
+            harness_policy=policy.group(0).replace('default-src \'none\';', "default-src 'none'; frame-src 'self';",1)
+            self.assertNotEqual(harness_policy,policy.group(0))
             (app/"smoke.html").write_text(
-                '<!doctype html><meta charset="utf-8">'+policy.group(0)+
+                '<!doctype html><meta charset="utf-8">'+harness_policy+
                 '<body data-result="pending" data-positive="'+("1" if fixtures else "0")+'"><script type="module" src="./smoke.mjs"></script>',
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
@@ -133,8 +137,10 @@ try {
   const loaded=new Promise(resolve=>iframe.addEventListener('load',resolve,{once:true}));
   iframe.src='./';document.body.append(iframe);await loaded;
   const w=iframe.contentWindow,d=iframe.contentDocument;
-  const button=d.getElementById('camera'),pause=d.getElementById('pause'),videoUI=d.getElementById('webcam');
   const assert=(ok,message)=>{if(!ok)throw Error(message);};
+  assert(d&&d.location.origin===location.origin,'UI frame blocked or inaccessible');
+  const button=d.getElementById('camera'),pause=d.getElementById('pause'),videoUI=d.getElementById('webcam');
+  assert(button&&pause&&videoUI,'UI frame missing application controls');
   const wait=async(pred,message)=>{
     const deadline=performance.now()+12000;
     while(!pred()&&performance.now()<deadline)await new Promise(r=>setTimeout(r,40));
@@ -167,6 +173,7 @@ try {
     w.requestAnimationFrame(sample);
   });
   assert(frames.length>=2,'insufficient frame timing samples');
+  assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
   const sorted=[...frames].sort((a,b)=>a-b);
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
   const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean};
@@ -190,7 +197,7 @@ try {
   active=await start();button.click();await stopped(active);
   const resources=w.performance.getEntriesByType('resource').map(e=>new URL(e.name));
   const external=resources.filter(u=>u.origin!==location.origin);
-  assert(external.length===0,'unexpected external resource');
+  assert(external.length===0,'unexpected external resource: '+external.map(u=>u.origin).join(', '));
   document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:blockedRequests.length,positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
   iframe.remove();
   document.body.dataset.result='pass';
