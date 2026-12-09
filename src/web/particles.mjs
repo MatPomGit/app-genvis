@@ -100,3 +100,30 @@ export class ParticleEngine {
     }
   }
 }
+
+/** Local frame-time feedback, no logging or network. Target is a user-selected ceiling. */
+export class AdaptiveQuality {
+  constructor(target){this.setTarget(target);}
+  resetWindow(){this.elapsed=0;this.frames=0;this.fastWindows=0;}
+  setTarget(target){this.count=target;this.resetWindow();}
+  observe(ms,target){
+    if(!Number.isFinite(ms)||ms<=0)return this.count;
+    // Ignore suspended/background intervals; the visibility handler resets the window.
+    if(ms>2000){this.resetWindow();return this.count;}
+    this.elapsed+=ms;this.frames++;
+    if(this.elapsed<1000)return this.count;
+    const mean=this.elapsed/this.frames;
+    this.elapsed=0;this.frames=0;
+    const floor=Math.min(200,target);
+    if(mean>28){
+      this.fastWindows=0;
+      this.count=Math.max(floor,Math.floor(this.count*0.8/50)*50);
+    }else if(mean<19){
+      if(++this.fastWindows>=3){
+        this.count=Math.min(target,this.count+100);
+        this.fastWindows=0;
+      }
+    }else this.fastWindows=0;
+    return this.count;
+  }
+}

@@ -48,8 +48,8 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 
 | Wersja | Zakres planowany |
 | --- | --- |
-| 0.1.0 | Kamera, Hand Landmarker, Attraction, Repulsion, Vortex, Flow; kursor i podstawowe parametry |
-| 0.2.0 | Automatyczna fuzja dłoni, pozy, głowy, oczu i centroidów sylwetki, automatyczny cykl efektów; stabilizacja gestów |
+| 0.1.0 | Kamera, automatyczna fuzja dłoni, pozy, głowy, tęczówek i centroidów sylwetki, automatyczny cykl Attraction/Repulsion/Vortex/Flow; kursor i podstawowe parametry; stabilizacja |
+| 0.2.0 | Rozszerzona stabilizacja gestów i przejść efektów po odbiorze MVP |
 | 0.3.0 | Gravity, Light Painting, Particle Hands |
 | 0.4.0 | Particle Network, presety i palety |
 | 0.5.0 | Adaptacyjna jakość i benchmarki |

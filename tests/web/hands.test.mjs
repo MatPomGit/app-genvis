@@ -38,12 +38,12 @@ test("permission refusal and inference error release resources",async()=>{
 });
 test("cancellation during permission prompt stops late stream",async()=>{
   const f=fake();let resolve;f.camera.requestStream=()=>new Promise(r=>{resolve=r;});
-  const pending=f.camera.start();await Promise.resolve();f.camera.stop();
+  const pending=f.camera.start();while(!resolve)await Promise.resolve();f.camera.stop();
   resolve(f.stream);await pending;assert.equal(f.camera.state,"idle");assert.equal(f.stopped(),1);assert.equal(f.closed(),1);
 });
 test("cancellation during model initialization closes late detector",async()=>{
   const f=fake();let resolve;f.camera.createDetector=()=>new Promise(r=>{resolve=r;});
-  const pending=f.camera.start();f.camera.stop();resolve(f.detector);await pending;
+  const pending=f.camera.start();while(!resolve)await Promise.resolve();f.camera.stop();resolve(f.detector);await pending;
   assert.equal(f.camera.state,"idle");assert.equal(f.closed(),1);assert.equal(f.stopped(),0);
 });
 
@@ -66,11 +66,22 @@ test("ended track, playback error and pre-ended stream release detector",async()
 test("restart after cancellation does not resurrect an earlier stream",async()=>{
   const f=fake();let resolve;
   f.camera.requestStream=()=>new Promise(r=>{resolve=r;});
-  const first=f.camera.start();await Promise.resolve();f.camera.stop();
+  const first=f.camera.start();while(!resolve)await Promise.resolve();f.camera.stop();
   const next=fake();f.camera.createDetector=async()=>next.detector;
   f.camera.requestStream=async()=>next.stream;
   await f.camera.start();resolve(f.stream);await first;
   assert.equal(f.camera.state,"active");assert.equal(f.video.srcObject,next.stream);
   assert.equal(f.stopped(),1);assert.equal(next.stopped(),0);
   f.camera.stop();assert.equal(next.stopped(),1);assert.equal(next.closed(),1);
+});
+
+test("cancelled initialization is serialized with restart",async()=>{
+  const f=fake();let finish,started=0;
+  f.camera.createDetector=async()=>{started++;if(started===1)return new Promise(r=>{finish=r;});return f.detector;};
+  const first=f.camera.start();while(!finish)await Promise.resolve();
+  f.camera.stop();const second=f.camera.start();
+  await Promise.resolve();assert.equal(started,1);
+  finish({close(){},detectForVideo(){throw Error("stale");}});
+  await Promise.all([first,second]);assert.equal(started,2);
+  assert.equal(f.camera.state,"active");f.camera.stop();
 });

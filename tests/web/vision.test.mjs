@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {faceSources,poseSources,silhouetteSources,fuseSources,VisionTracker} from "../../src/web/vision.mjs";
+import {faceSources,poseSources,silhouetteSources,fuseSources,VisionTracker,loadVisionTracker} from "../../src/web/vision.mjs";
 const face=Array.from({length:478},()=>({x:0.4,y:0.4}));
 face[468]={x:0.3,y:0.35};face[473]={x:0.5,y:0.36};
 const pose=Array.from({length:33},()=>({x:0.4,y:0.6,visibility:1}));
@@ -41,4 +41,22 @@ test("round robin uses one detector per call, expires stale data and isolates fa
   tracker.tasks.forEach(t=>{t.frame=video.currentTime});
   assert.deepEqual(tracker.detectSources(video,500,"flow"),[]);
   tracker.close();assert.equal(closed,3);
+});
+
+test("cooperative cancellation closes partial models and skips remaining loads",async()=>{
+  let cancelled=false,closed=0,loads=0;
+  const Model={async createFromOptions(){loads++;cancelled=true;return {close(){closed++;}};}};
+  const tracker=await loadVisionTracker(()=>cancelled,async()=>({
+    api:{HandLandmarker:Model,FaceLandmarker:Model,PoseLandmarker:Model},
+    vision:{},root:new URL("https://example.invalid/vendor/")
+  }));
+  assert.equal(tracker,null);assert.equal(loads,1);assert.equal(closed,1);
+});
+test("cached observations are reweighted and expire without inference",()=>{
+  const tracker=new VisionTracker({face:{detectForVideo(){return {faceLandmarks:[face]};},close(){}}});
+  const video={currentTime:1};
+  const a=tracker.detectSources(video,0,"attraction");
+  assert.notDeepEqual(a,tracker.sources(1,"vortex"));
+  assert.deepEqual(tracker.sources(351,"flow"),[]);
+  assert.equal(tracker.degraded,true);tracker.close();
 });

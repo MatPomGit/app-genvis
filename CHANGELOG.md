@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E4.0 serializuje i anuluje ładowanie modeli, odświeża wagi i TTL między inferencjami, sygnalizuje ograniczony tryb oraz dostosowuje liczbę cząsteczek do czasu klatki. Dodano regresje i kontrolę spójności pinów; wymagany nowy CI.
+
 - 2026-12-09: E4.0 poprawia ukrywanie panelu zaawansowanego w Chromium; zamknięte kontrolki są usunięte z układu i nawigacji klawiaturą.
 
 - 2026-12-09: domyślny automatyczny cykl czterech efektów, ręczne ustawienia w zwiniętym panelu zaawansowanym.

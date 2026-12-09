@@ -1,4 +1,4 @@
-import {ParticleEngine,resolveEffect} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
 import {loadVisionTracker} from "./vision.mjs";
 
@@ -13,6 +13,7 @@ const palettes = {
 };
 const bg = "#080b14";
 const engine = new ParticleEngine(1,1,settings.count,42);
+const quality = new AdaptiveQuality(settings.count);
 const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
 let width = 1, height = 1;
@@ -71,6 +72,10 @@ function tick(now) {
   frame=0;
   if (paused || document.hidden) {last=null;return;}
   const dt=last===null ? 1/60 : Math.min(0.05,Math.max(0,(now-last)/1000));
+  if(last!==null){
+    const count=quality.observe(now-last,settings.count);
+    if(count!==engine.particles.length)engine.setCount(count);
+  }
   last=now;
   const t=engine.time;
   const effect=resolveEffect(settings.effect,t);
@@ -82,7 +87,7 @@ function tick(now) {
 }
 function syncAnimation() {
   if (frame) cancelAnimationFrame(frame);
-  frame=0;last=null;
+  frame=0;last=null;quality.resetWindow();
   el("pause").textContent=paused?"Wznów":"Pauza";
   el("pause").setAttribute("aria-pressed",String(paused));
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
@@ -112,7 +117,7 @@ for (const name of ["count","force","trail","size"]) {
   el(name).addEventListener("input",()=>{
     settings[name]=Number(el(name).value);
     el(name+"Value").value=el(name).value;
-    if(name==="count") engine.setCount(settings.count);
+    if(name==="count"){quality.setTarget(settings.count);engine.setCount(settings.count);}
     if(paused)paint(true);
   });
 }
@@ -120,7 +125,7 @@ for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
   settings[name]=el(name).value;if(paused)paint(true);
 });
 el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
-el("reset").addEventListener("click",()=>{engine.reset(settings.count);pointer.active=false;paint(true);});
+el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);pointer.active=false;paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{
     if(document.fullscreenElement) await document.exitFullscreen();

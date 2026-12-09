@@ -68,6 +68,7 @@ export class VisionTracker{
     this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[]}));
     this.cursor=0;
   }
+  get degraded(){return this.tasks.filter(t=>t.detector).length<3;}
   detectSources(video,now,effect){
     for(let i=0;i<this.tasks.length;i++){
       const index=(this.cursor+i)%this.tasks.length;
@@ -93,6 +94,9 @@ export class VisionTracker{
       break;
     }
     if(!this.tasks.some(t=>t.detector))throw Error("No vision models available");
+    return this.sources(now,effect);
+  }
+  sources(now,effect){
     const groups={};
     for(const t of this.tasks)if(t.detector&&now-t.at<=350){
       groups[t.kind]=t.points;
@@ -108,21 +112,25 @@ export class VisionTracker{
   }
 }
 
-export async function loadVisionTracker(){
-  const {api,vision,root}=await loadVisionTasks();
+export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks){
+  const {api,vision,root}=await load();
+  if(cancelled())return null;
   const models={};
   const specs=[
     ["hand",api.HandLandmarker,"hand_landmarker.task",{numHands:2}],
     ["face",api.FaceLandmarker,"face_landmarker.task",{numFaces:1,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false}],
     ["pose",api.PoseLandmarker,"pose_landmarker_lite.task",{numPoses:1,outputSegmentationMasks:true}]
   ];
+  const release=()=>{for(const model of Object.values(models)){try{model.close();}catch{}}};
   for(const [kind,Model,file,options] of specs){
+    if(cancelled()){release();return null;}
     try{
       models[kind]=await Model.createFromOptions(vision,{
         baseOptions:{modelAssetPath:new URL(file,root).href,delegate:"CPU"},
         runningMode:"VIDEO",...options
       });
     }catch{/* Other locally available sources remain usable. */}
+    if(cancelled()){release();return null;}
   }
   if(!Object.keys(models).length)throw Error("No local vision models available");
   return new VisionTracker(models);

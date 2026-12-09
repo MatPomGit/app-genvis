@@ -31,14 +31,14 @@ export async function loadHandLandmarker(){
 export class CameraController{
   constructor({video,requestStream,createDetector=loadHandLandmarker,onState=()=>{}}){
     Object.assign(this,{video,requestStream,createDetector,onState});
-    this.generation=0;this.state="idle";this.stream=null;this.detector=null;
+    this.initializing=Promise.resolve();this.generation=0;this.state="idle";this.stream=null;this.detector=null;
     this.hands=[];this.lastFrame=-1;this.lastInference=-Infinity;
   }
   setState(state,message=""){this.state=state;this.onState(state,message);}
   release(){
     const stream=this.stream,detector=this.detector;
     this.stream=null;this.detector=null;this.hands=[];
-    this.lastFrame=-1;this.lastInference=-Infinity;
+    this.lastFrame=-1;this.lastInference=-Infinity;this.activeMessage=null;
     if(stream)for(const track of stream.getTracks())track.stop();
     this.video.pause();this.video.srcObject=null;
     try{detector?.close();}catch{/* camera already released */}
@@ -49,8 +49,13 @@ export class CameraController{
     const token=++this.generation;
     this.setState("starting","Przygotowanie kamery…");
     try{
-      const detector=await this.createDetector();
-      if(token!==this.generation){detector.close();return;}
+      const cancelled=()=>token!==this.generation;
+      const pending=this.initializing.then(()=>cancelled()?null:this.createDetector(cancelled));
+      // Serialize initialization, even if an earlier click was cancelled.
+      this.initializing=pending.then(()=>{},()=>{});
+      const detector=await pending;
+      if(cancelled()){detector?.close();return;}
+      if(!detector)throw Error("No detector available");
       this.detector=detector;
       this.setState("starting","Oczekiwanie na zgodę na kamerę…");
       const stream=await this.requestStream({audio:false,video:{width:{ideal:640},height:{ideal:480},facingMode:"user"}});
@@ -65,7 +70,7 @@ export class CameraController{
       this.video.srcObject=stream;
       await this.video.play();
       if(token!==this.generation)return;
-      this.setState("active","Kamera aktywna");
+      this.setState("active",this.detector.degraded?"Kamera aktywna · tryb ograniczony":"Kamera aktywna");
     }catch(error){
       if(token!==this.generation)return;
       this.release();
@@ -81,6 +86,8 @@ export class CameraController{
       try{
         if(this.detector.detectSources){
           this.hands=this.detector.detectSources(this.video,now,effect);
+          const message=this.detector.degraded?"Kamera aktywna · tryb ograniczony":"Kamera aktywna";
+          if(this.activeMessage!==message){this.activeMessage=message;this.setState("active",message);}
         }else{
           const result=this.detector.detectForVideo(this.video,now);
           this.hands=handSources(result.landmarks,this.video.videoWidth/this.video.videoHeight);
@@ -89,6 +96,8 @@ export class CameraController{
       }catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     }
     if(now-this.lastInference>250)return [];
+    // Reweight and expire individual observations even between inference frames.
+    if(this.detector?.sources)this.hands=this.detector.sources(now,effect);
     return this.hands.map(p=>({...p,x:p.x*width,y:p.y*height}));
   }
 }

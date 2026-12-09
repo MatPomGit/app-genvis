@@ -1,5 +1,6 @@
 """Supply-chain regressions with synthetic hashes; no network access."""
 import importlib.util
+import json
 from pathlib import Path
 import unittest
 
@@ -22,3 +23,11 @@ class PrepareGenvisTests(unittest.TestCase):
         self.assertRegex(module.PIN["model_sha256"],r"^[0-9a-f]{64}$")
         self.assertRegex(module.PIN["package_sha512"],r"^sha512-[A-Za-z0-9+/]{86}==$")
         self.assertIs(module.PIN["distribution_approved"],False)
+
+    def test_model_pins_agree_with_pages_inventory(self):
+        policy=json.loads((ROOT/"config/genvis-pages-policy.json").read_text())
+        models=[{"filename":"hand_landmarker.task","sha256":module.PIN["model_sha256"]},*module.PIN["additional_models"]]
+        for model in models:
+            with self.subTest(model=model["filename"]):
+                self.assertEqual(policy["vendor_sha256"]["vendor/"+model["filename"]],model["sha256"])
+        self.assertIs(policy["distribution_approved"],False)

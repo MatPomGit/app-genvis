@@ -61,3 +61,18 @@ test("automatic effects cycle deterministically and manual selection overrides",
   assert.equal(resolveEffect("auto",NaN),EFFECTS[0]);
   assert.equal(resolveEffect("auto",-5),EFFECTS[0]);
 });
+
+test("adaptive particle quality respects target, floor and recovery hysteresis",async()=>{
+  const {AdaptiveQuality}=await import("../../src/web/particles.mjs");
+  const q=new AdaptiveQuality(1400);
+  for(let i=0;i<30;i++)q.observe(40,1400);
+  assert.ok(q.count<1400);
+  for(let i=0;i<1000;i++)q.observe(40,1400);
+  assert.equal(q.count,200);
+  for(let i=0;i<65;i++)q.observe(16,1400);
+  assert.equal(q.count,200);
+  for(let i=0;i<150;i++)q.observe(16,1400);
+  assert.ok(q.count>200&&q.count<=1400);
+  q.setTarget(100);for(let i=0;i<100;i++)q.observe(40,100);
+  assert.equal(q.count,100);
+});
