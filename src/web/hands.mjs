@@ -98,6 +98,10 @@ export class CameraController{
       this.setState("error",denied?"Brak zgody na kamerę · tryb kursora":"Kamera niedostępna · tryb kursora");
     }
   }
+  diagnostics(now){
+    if(this.state!=="active"||!Number.isFinite(now)||now<this.lastInference||now-this.lastInference>250)return {};
+    return this.detector?.diagnostics?.(now)??{};
+  }
   sample(now,width,height,effect="attraction"){
     if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
     if(now-this.lastInference>250)this.hands=[];

@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "source_files": [
+    "diagnostics.mjs",
     "hands.mjs",
     "index.html",
     "main.mjs",

@@ -1,10 +1,23 @@
 import {ParticleEngine,resolveEffect,AdaptiveQuality} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
 import {loadVisionTracker} from "./vision.mjs";
+import {drawDiagnostics} from "./diagnostics.mjs";
 
 const el = id => document.getElementById(id);
 const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
 const stage = el("stage");
+const overlay=el("trackingOverlay"), overlayCtx=overlay.getContext("2d");
+const diagnosticsButton=el("diagnostics"), trackingInfo=el("trackingInfo");
+let diagnosticsEnabled=true;
+function clearDiagnostics(){overlayCtx.clearRect(0,0,width,height);overlay.hidden=true;trackingInfo.hidden=true;}
+function showDiagnostics(now,tracked){
+  if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
+  overlay.hidden=false;trackingInfo.hidden=false;
+  const groups=camera.diagnostics(now);
+  drawDiagnostics(overlayCtx,width,height,groups,tracked);
+  const message=tracked.length?`Detekcja: dłoń ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0} · punkty siły ${tracked.length}`:"Brak detekcji · aktywny tryb kursora";
+  if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
+}
 const settings = {effect:"auto", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
 const palettes = {
   aurora:["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"],
@@ -24,6 +37,9 @@ const camera=new CameraController({video,createDetector:loadVisionTracker,reques
   cameraButton.textContent=state==="starting"?"Anuluj":state==="active"?"Wyłącz kamerę":"Włącz kamerę";
   cameraButton.setAttribute("aria-pressed",String(state==="active"));
   preview.disabled=state!=="active";video.hidden=state!=="active"||!preview.checked;
+  diagnosticsButton.disabled=state!=="active";
+  if(state==="active"){camera.detector?.setDiagnostics?.(diagnosticsEnabled);}
+  else clearDiagnostics();
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
 }});
 cameraButton.addEventListener("click",()=>{
@@ -33,6 +49,12 @@ cameraButton.addEventListener("click",()=>{
   void camera.start();
 });
 preview.addEventListener("change",()=>{video.hidden=camera.state!=="active"||!preview.checked;});
+diagnosticsButton.addEventListener("click",()=>{
+  diagnosticsEnabled=!diagnosticsEnabled;
+  diagnosticsButton.setAttribute("aria-pressed",String(diagnosticsEnabled));
+  camera.detector?.setDiagnostics?.(diagnosticsEnabled);
+  if(!diagnosticsEnabled)clearDiagnostics();
+});
 
 function paint(clear = false, dt = 1/60) {
   if (clear) {ctx.fillStyle=bg;}
@@ -65,6 +87,8 @@ function resize() {
   canvas.width=Math.max(1,Math.round(width*dpr));
   canvas.height=Math.max(1,Math.round(height*dpr));
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+  overlay.width=canvas.width;overlay.height=canvas.height;
+  overlayCtx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   engine.resize(width,height);
   paint(true);
 }
@@ -83,6 +107,7 @@ function tick(now) {
   const sources=tracked.length?tracked:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
   engine.step(dt,sources,effect,settings.force);
   paint(false,dt);
+  showDiagnostics(now,tracked);
   frame=requestAnimationFrame(tick);
 }
 function syncAnimation() {

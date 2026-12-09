@@ -1,4 +1,5 @@
 import {handSources,loadVisionTasks} from "./hands.mjs";
+import {diagnosticLandmarks} from "./diagnostics.mjs";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
@@ -65,8 +66,8 @@ export function fuseSources(groups,effect="attraction"){
 /** One synchronous inference per new frame; stale observations expire. */
 export class VisionTracker{
   constructor(models){
-    this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[]}));
-    this.cursor=0;
+    this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[],landmarks:[]}));
+    this.cursor=0;this.diagnosticsEnabled=true;
   }
   get degraded(){return this.tasks.filter(t=>t.detector).length<3;}
   detectSources(video,now,effect){
@@ -80,14 +81,16 @@ export class VisionTracker{
         if(task.kind==="pose"){
           task.detector.detectForVideo(video,now,result=>{
             task.points=poseSources(result);
+            if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks("pose",result.landmarks);
             task.silhouette=silhouetteSources(result.segmentationMasks?.[0]);
           });
         }else{
           const result=task.detector.detectForVideo(video,now);
+          if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks(task.kind,task.kind==="face"?result.faceLandmarks:result.landmarks);
           task.points=task.kind==="hand"?handSources(result.landmarks,video.videoWidth/video.videoHeight).map(p=>({...p,kind:"hand"})):faceSources(result);
         }
       }catch{
-        task.points=[];task.silhouette=[];
+        task.points=[];task.silhouette=[];task.landmarks=[];
         try{task.detector.close();}catch{}
         task.detector=null;
       }
@@ -104,10 +107,21 @@ export class VisionTracker{
     }
     return fuseSources(groups,effect);
   }
+  setDiagnostics(enabled){
+    this.diagnosticsEnabled=!!enabled;
+    if(!enabled)for(const t of this.tasks)t.landmarks=[];
+  }
+  diagnostics(now){
+    const groups={};
+    if(this.diagnosticsEnabled)for(const t of this.tasks){
+      if(t.detector&&Number.isFinite(now)&&now>=t.at&&now-t.at<=350)groups[t.kind]=t.landmarks;
+    }
+    return groups;
+  }
   close(){
     for(const t of this.tasks){
       try{t.detector?.close();}catch{}
-      t.detector=null;t.points=[];t.silhouette=[];
+      t.detector=null;t.points=[];t.silhouette=[];t.landmarks=[];
     }
   }
 }

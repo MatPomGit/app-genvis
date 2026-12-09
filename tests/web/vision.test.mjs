@@ -60,3 +60,24 @@ test("cached observations are reweighted and expire without inference",()=>{
   assert.deepEqual(tracker.sources(351,"flow"),[]);
   assert.equal(tracker.degraded,true);tracker.close();
 });
+
+test("diagnostics retain only fresh, valid, mirrored geometry and clear on loss, disable, close",()=>{
+  let result={faceLandmarks:[face]};
+  const tracker=new VisionTracker({face:{detectForVideo(){return result;},close(){}}});
+  const video={currentTime:1};
+  tracker.detectSources(video,0,"flow");
+  assert.equal(tracker.diagnostics(0).face[0].length,478);
+  assert.equal(tracker.diagnostics(0).face[0][468].x,0.7);
+  assert.deepEqual(tracker.diagnostics(351),{});
+  result={faceLandmarks:[]};video.currentTime++;
+  tracker.detectSources(video,100,"flow");
+  assert.deepEqual(tracker.diagnostics(100).face,[]);
+  result={faceLandmarks:[face]};video.currentTime++;
+  tracker.detectSources(video,200,"flow");
+  tracker.setDiagnostics(false);assert.deepEqual(tracker.diagnostics(200),{});
+  assert.equal(tracker.tasks[0].landmarks.length,0);
+  tracker.setDiagnostics(true);video.currentTime++;
+  assert.equal(tracker.detectSources(video,300,"flow").length,3);
+  assert.equal(tracker.diagnostics(300).face.length,1);
+  tracker.close();assert.deepEqual(tracker.diagnostics(300),{});
+});

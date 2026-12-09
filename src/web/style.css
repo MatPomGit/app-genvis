@@ -31,3 +31,9 @@ header button{pointer-events:auto;font-size:12px;padding:6px 9px}
 
 /* Explicitly remove closed advanced controls from layout and keyboard navigation. */
 #advanced:not([open]) > .advanced-controls{display:none}
+
+#trackingOverlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#trackingOverlay[hidden],#trackingInfo[hidden]{display:none}
+#trackingInfo{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 24px);padding:7px 10px;background:#080b14dc;border:1px solid #49566b;border-radius:6px;color:#e5e9f2;font-size:12px;pointer-events:none}
+#diagnostics[aria-pressed="true"]:not(:disabled){border-color:#5eead4;color:#5eead4}
+#diagnostics:disabled{opacity:.5;cursor:default}

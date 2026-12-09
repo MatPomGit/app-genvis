@@ -171,6 +171,11 @@ try {
   w.performance.setResourceTimingBufferSize(1000);
   assert(button.getAttribute('aria-pressed')==='false'&&videoUI.hidden,'UI initially private');
   let active=await start();
+  const overlay=d.getElementById('trackingOverlay'),toggle=d.getElementById('diagnostics'),info=d.getElementById('trackingInfo');
+  await wait(()=>!overlay.hidden&&!info.hidden,'diagnostics visible with camera');
+  assert(!toggle.disabled&&toggle.getAttribute('aria-pressed')==='true','diagnostics enabled');
+  toggle.click();assert(overlay.hidden&&info.hidden,'diagnostics disable clears display');
+  toggle.click();await wait(()=>!overlay.hidden,'diagnostics reenabled');
   // Verify the live page guard, including a Request object, before timing.
   for(const input of ['https://odml.pa.googleapis.com/v1/log',new w.Request('https://odml.pa.googleapis.com/v1/log',{method:'POST',body:'synthetic'})]){
     let rejected=false;
@@ -197,6 +202,7 @@ try {
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
   const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean};
   pause.click();await stopped(active);
+  assert(overlay.hidden&&info.hidden&&toggle.disabled,'diagnostics cleared on pause');
   active=await start();
   // Synthetic visibility event tests the application's handler, not OS tab switching.
   Object.defineProperty(d,'hidden',{configurable:true,value:true});

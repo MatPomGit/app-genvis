@@ -49,3 +49,5 @@ python scripts/roadmap_progress.py
 ```
 
 Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie jest aplikacją GenVis. Zobacz [testy](docs/testing.md), [prywatność](docs/privacy.md), [wydania](docs/releases.md) i [politykę Pages](docs/pages.md).
+
+Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte punkty i kontury twarzy z tęczówkami, fioletowy szkielet ciała i białe celowniki rzeczywistych punktów siły. Status odróżnia brak detekcji i fallback kursora. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
