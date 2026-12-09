@@ -35,11 +35,12 @@ def extract_file(archive, member, destination):
         shutil.copyfileobj(source, target)
 
 
-def prepare():
-    if DEST.exists():
-        raise FileExistsError(f"{DEST} exists; move the old build before rebuilding")
-    BUILD.mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="genvis-", dir=BUILD) as tmp:
+def prepare(destination=DEST):
+    destination = Path(destination)
+    if destination.exists() or destination.is_symlink():
+        raise FileExistsError(f"{destination} exists; move the old build before rebuilding")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="genvis-", dir=destination.parent) as tmp:
         work = Path(tmp)
         app = work / "app"
         shutil.copytree(ROOT / "src/web", app)
@@ -101,7 +102,7 @@ def prepare():
                 "distribution_approved":PIN["distribution_approved"] is True,"files":{str(p.relative_to(app)):digest(p).hex()
                     for p in sorted(app.rglob("*")) if p.is_file()}}
         (app/"asset-report.json").write_text(json.dumps(report,indent=2)+"\n")
-        app.rename(DEST)
+        app.rename(destination)
     print(json.dumps(report,indent=2))
 
 

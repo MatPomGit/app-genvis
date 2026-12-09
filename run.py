@@ -8,7 +8,7 @@ import venv
 
 ROOT = Path(__file__).resolve().parent
 REQUIREMENTS = ()  # Add versioned runtime manifests, never requirements-ci.txt.
-ENTRY = "src/desktop/example_cli.py"
+ENTRY = "scripts/run_genvis.py"
 
 
 def ensure_environment(root, manifests):

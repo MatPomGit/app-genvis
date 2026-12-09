@@ -13,13 +13,13 @@ Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowie
 
 ## Prototyp E6
 
-W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Adapter MediaPipe łączy Hand, Face i Pose Landmarker Lite. Interfejs pokazuje animację oraz podstawowe sterowanie kamerą, pauzą, resetem i pełnym ekranem. Ręczny wybór efektu, suwaki, paleta i podgląd kamery znajdują się w domyślnie zwiniętych ustawieniach zaawansowanych. Wybór Automatyczny przywraca cykl; brak wyboru źródeł. Pozycja tęczówek jest współrzędną obrazu, nie skalibrowanym punktem spojrzenia na ekran. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
+W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Adapter MediaPipe łączy Hand, Face i Pose Landmarker Lite. Interfejs pokazuje animację oraz podstawowe sterowanie kamerą, pauzą, resetem i pełnym ekranem. Ręczny wybór efektu, suwaki, paleta i podgląd kamery znajdują się w domyślnie zwiniętych ustawieniach zaawansowanych. Wybór Automatyczny przywraca cykl; brak wyboru źródeł. Pozycja tęczówek jest współrzędną obrazu, nie skalibrowanym punktem spojrzenia na ekran. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Uruchom aplikację lokalnie jednym poleceniem:
 
 ```bash
-python -m http.server 8000 --bind 127.0.0.1 --directory src/web
+./run.sh
 ```
 
-Otwórz http://127.0.0.1:8000. Prototyp korzysta z natywnych modułów ES i nie wymaga npm ani bundlera. Python jest jedynie opcjonalnym lokalnym serwerem statycznym. GitHub Pages nie jest jeszcze wdrożone.
+Przy pierwszym uruchomieniu pobierane są przypięte zasoby kamery; przeglądarka otwiera adres loopback automatycznie. Kolejny start wykorzystuje zweryfikowany cache. `./run.sh --cursor-only` działa bez pobierania modeli, `./run.sh --no-browser` wypisuje adres. Zatrzymanie: Ctrl+C. Prototyp korzysta z natywnych modułów ES i nie wymaga npm ani bundlera. Python jest jedynie opcjonalnym lokalnym serwerem statycznym. GitHub Pages nie jest jeszcze wdrożone.
 
 ### Kamera (lokalny build testowy)
 
