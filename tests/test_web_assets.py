@@ -1,6 +1,5 @@
 """Opt-in real MediaPipe initialization/inference; no physical webcam needed."""
 from __future__ import annotations
-import functools
 import http.server
 import os
 import re
@@ -10,6 +9,7 @@ import subprocess
 import tempfile
 import threading
 import unittest
+from urllib.parse import urlsplit
 
 ROOT=Path(__file__).resolve().parents[1]
 
@@ -67,18 +67,55 @@ try {
   } finally {detector.close();}
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
+await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000)})});
 """)
-            handler=functools.partial(http.server.SimpleHTTPRequestHandler,directory=tmp)
-            with http.server.ThreadingHTTPServer(("127.0.0.1",0),handler) as server:
+            # Real wall-clock completion rather than virtual time / dump-dom,
+            # which may end while a second WASM module is still initializing.
+            completed=threading.Event()
+            reports=[]
+
+            class Handler(http.server.SimpleHTTPRequestHandler):
+                def __init__(self,*args,**kwargs):
+                    super().__init__(*args,directory=tmp,**kwargs)
+
+                def do_POST(self):
+                    if urlsplit(self.path).path!="/__genvis_result":
+                        self.send_error(404)
+                        return
+                    size=int(self.headers.get("Content-Length","0"))
+                    if not 0<size<=8192:
+                        self.send_error(400)
+                        return
+                    reports.append(self.rfile.read(size).decode("utf-8"))
+                    self.send_response(204)
+                    self.end_headers()
+                    completed.set()
+
+            with http.server.ThreadingHTTPServer(("127.0.0.1",0),Handler) as server:
                 thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
                 try:
-                    result=subprocess.run([chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
-                        "--disable-background-networking","--no-first-run","--no-proxy-server",
-                        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
-                        f"--user-data-dir={root/'profile'}","--virtual-time-budget=30000","--dump-dom",
-                        f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
-                        capture_output=True,text=True,timeout=90)
-                    self.assertEqual(result.returncode,0,result.stderr)
-                    self.assertIn('data-result="pass"',result.stdout,result.stdout+result.stderr)
+                    with (root/"chromium.log").open("w+b") as log:
+                        browser=subprocess.Popen([chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
+                            "--disable-background-networking","--no-first-run","--no-proxy-server",
+                            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+                            f"--user-data-dir={root/'profile'}",
+                            f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
+                            stdout=log,stderr=log)
+                        try:
+                            received=completed.wait(60)
+                        finally:
+                            browser.terminate()
+                            try:
+                                browser.wait(timeout=5)
+                            except subprocess.TimeoutExpired:
+                                browser.kill()
+                                browser.wait(timeout=5)
+                        log.seek(0)
+                        diagnostics=log.read().decode("utf-8",errors="replace")[-12000:]
+                    self.assertTrue(received,"Browser did not report completion: "+diagnostics)
+                    self.assertEqual(len(reports),1,reports)
+                    import json
+                    report=json.loads(reports[0])
+                    self.assertEqual(report["result"],"pass",str(report)+diagnostics)
                 finally:
                     server.shutdown();thread.join(timeout=5)
