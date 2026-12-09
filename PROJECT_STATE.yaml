@@ -11,7 +11,7 @@ device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: verify_review_fixes_on_exact_sha_then_complete_positive_inference_and_camera_validation
+next_action: verify_extended_browser_validation_and_complete_physical_and_distribution_gates
 blockers:
   - review_mediapipe_model_wasm_licenses
   - validate_physical_camera_and_performance

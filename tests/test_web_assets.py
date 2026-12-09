@@ -23,13 +23,25 @@ class MediaPipeAssetTests(unittest.TestCase):
             root=Path(tmp)
             app=root/"app-genvis"
             shutil.copytree(ROOT/"build/genvis-pages",app)
-            # Exercise the actual application's CSP, not a duplicate policy.
+            # Optional locally approved positive controls, never committed or uploaded.
+            fixtures = os.environ.get("GENVIS_POSITIVE_FIXTURES")
+            if fixtures:
+                for kind in ("hand", "face", "pose"):
+                    source=Path(fixtures)/f"{kind}.jpg"
+                    self.assertTrue(source.is_file(),f"missing {kind} positive fixture")
+                    self.assertLessEqual(source.stat().st_size,8*1024*1024)
+                    shutil.copyfile(source,app/f"positive-{kind}.jpg")
+            # Derive the harness CSP from the application. Only the harness
+            # may embed the unchanged same-origin application for DOM testing.
             html=(app/"index.html").read_text(encoding="utf-8")
             policy=re.search(r'<meta http-equiv="Content-Security-Policy" content="[^"]+">',html)
             self.assertIsNotNone(policy)
+            self.assertNotIn("frame-src",policy.group(0))
+            harness_policy=policy.group(0).replace('default-src \'none\';', "default-src 'none'; frame-src 'self';",1)
+            self.assertNotEqual(harness_policy,policy.group(0))
             (app/"smoke.html").write_text(
-                '<!doctype html><meta charset="utf-8">'+policy.group(0)+
-                '<body data-result="pending"><script type="module" src="./smoke.mjs"></script>',
+                '<!doctype html><meta charset="utf-8">'+harness_policy+
+                '<body data-result="pending" data-positive="'+("1" if fixtures else "0")+'"><script type="module" src="./smoke.mjs"></script>',
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
 import {CameraController} from './hands.mjs';
@@ -65,6 +77,30 @@ try {
       ()=>{}
     );
     await Promise.all([blocked,request]);
+    // Optional positive controls, using approved local images only.
+    if(document.body.dataset.positive==='1'){
+      for(const task of detector.tasks){
+        const image=new Image();
+        image.src='./positive-'+task.kind+'.jpg';
+        await image.decode();
+        const sample=document.createElement('canvas');
+        const ratio=Math.min(1,640/Math.max(image.width,image.height));
+        sample.width=Math.max(1,Math.round(image.width*ratio));
+        sample.height=Math.max(1,Math.round(image.height*ratio));
+        sample.getContext('2d').drawImage(image,0,0,sample.width,sample.height);
+        let detected=false;
+        const now=timestamp+2000;
+        if(task.kind==='pose'){
+          task.detector.detectForVideo(sample,now,result=>{
+            detected=result.landmarks?.[0]?.length===33&&!!result.segmentationMasks?.[0];
+          });
+        }else{
+          const result=task.detector.detectForVideo(sample,now);
+          detected=task.kind==='hand'?result.landmarks?.[0]?.length===21:result.faceLandmarks?.[0]?.length>=478;
+        }
+        if(!detected)throw Error('positive control failed: '+task.kind);
+      }
+    }
   } finally {detector.close();}
   // Real browser MediaStream with Chromium's synthetic capture device.
   const video=document.createElement('video');video.muted=true;video.playsInline=true;
@@ -95,9 +131,78 @@ try {
     camera.stop();
     if(restarted.some(t=>t.readyState!=='ended'))throw Error('restart capture not released');
   } finally {camera.stop();video.remove();}
+  // Exercise actual application DOM and lifecycle, with synthetic capture.
+  const iframe=document.createElement('iframe');
+  iframe.width='800';iframe.height='600';iframe.allow='camera';
+  const loaded=new Promise(resolve=>iframe.addEventListener('load',resolve,{once:true}));
+  iframe.src='./';document.body.append(iframe);await loaded;
+  const w=iframe.contentWindow,d=iframe.contentDocument;
+  const assert=(ok,message)=>{if(!ok)throw Error(message);};
+  assert(d&&d.location.origin===location.origin,'UI frame blocked or inaccessible');
+  const button=d.getElementById('camera'),pause=d.getElementById('pause'),videoUI=d.getElementById('webcam');
+  assert(button&&pause&&videoUI,'UI frame missing application controls');
+  const wait=async(pred,message)=>{
+    const deadline=performance.now()+12000;
+    while(!pred()&&performance.now()<deadline)await new Promise(r=>setTimeout(r,40));
+    assert(pred(),message);
+  };
+  const tracks=()=>videoUI.srcObject?.getTracks()??[];
+  const start=async()=>{
+    button.click();await wait(()=>button.getAttribute('aria-pressed')==='true','UI camera start');
+    const active=tracks();assert(active.length===1&&active[0].readyState==='live','UI live track');return active;
+  };
+  const stopped=async(active)=>{
+    await wait(()=>button.getAttribute('aria-pressed')==='false'&&videoUI.srcObject===null,'UI camera stopped');
+    assert(active.every(t=>t.readyState==='ended'),'UI leaked track');
+  };
+  const blockedRequests=[];
+  d.addEventListener('securitypolicyviolation',e=>blockedRequests.push(e.effectiveDirective));
+  w.performance.setResourceTimingBufferSize(1000);
+  assert(button.getAttribute('aria-pressed')==='false'&&videoUI.hidden,'UI initially private');
+  let active=await start();
+  const frames=[];
+  await new Promise(resolve=>{
+    let last=null;
+    const begin=performance.now();
+    const sample=now=>{
+      if(last!==null)frames.push(now-last);
+      last=now;
+      if(frames.length>=120||performance.now()-begin>=3500)resolve();
+      else w.requestAnimationFrame(sample);
+    };
+    w.requestAnimationFrame(sample);
+  });
+  assert(frames.length>=2,'insufficient frame timing samples');
+  assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
+  const sorted=[...frames].sort((a,b)=>a-b);
+  const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
+  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean};
+  pause.click();await stopped(active);
+  active=await start();
+  // Synthetic visibility event tests the application's handler, not OS tab switching.
+  Object.defineProperty(d,'hidden',{configurable:true,value:true});
+  try{d.dispatchEvent(new w.Event('visibilitychange'));await stopped(active);}
+  finally{delete d.hidden;d.dispatchEvent(new w.Event('visibilitychange'));}
+  active=await start();
+  w.dispatchEvent(new w.Event('pagehide'));await stopped(active);
+  active=await start();
+  active[0].stop();active[0].dispatchEvent(new w.Event('ended'));await stopped(active);
+  const media=w.navigator.mediaDevices,original=media.getUserMedia;
+  media.getUserMedia=async()=>{throw new w.DOMException('synthetic refusal','NotAllowedError');};
+  try{
+    button.click();
+    await wait(()=>d.getElementById('status').textContent.includes('Brak zgody'),'UI refusal fallback');
+    assert(videoUI.srcObject===null&&button.getAttribute('aria-pressed')==='false','UI refusal cleanup');
+  }finally{media.getUserMedia=original;}
+  active=await start();button.click();await stopped(active);
+  const resources=w.performance.getEntriesByType('resource').map(e=>new URL(e.name));
+  const external=resources.filter(u=>u.origin!==location.origin);
+  assert(external.length===0,'unexpected external resource: '+external.map(u=>u.origin).join(', '));
+  document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:blockedRequests.length,positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
+  iframe.remove();
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
-await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000)})});
+await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000),metrics:document.body.dataset.metrics??null})});
 """)
             # Real wall-clock completion rather than virtual time / dump-dom,
             # which may end while a second WASM module is still initializing.
@@ -133,7 +238,7 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                             f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
                             stdout=log,stderr=log)
                         try:
-                            received=completed.wait(90)
+                            received=completed.wait(120)
                         finally:
                             browser.terminate()
                             try:
@@ -148,5 +253,8 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     import json
                     report=json.loads(reports[0])
                     self.assertEqual(report["result"],"pass",str(report)+diagnostics)
+                    metrics=json.loads(report["metrics"])
+                    self.assertGreater(metrics["observed_raf_fps"],0)
+                    print("GENVIS_SYNTHETIC_METRICS "+json.dumps(metrics,sort_keys=True),flush=True)
                 finally:
                     server.shutdown();thread.join(timeout=5)
