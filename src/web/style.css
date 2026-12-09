@@ -28,3 +28,6 @@ header button{pointer-events:auto;font-size:12px;padding:6px 9px}
 #advanced summary{cursor:pointer;font-size:13px;color:#cbd5e1}
 #advanced summary:focus-visible{outline:2px solid #67e8f9}
 .advanced-controls{display:flex;flex-direction:column;gap:10px;padding-top:12px}
+
+/* Explicitly remove closed advanced controls from layout and keyboard navigation. */
+#advanced:not([open]) > .advanced-controls{display:none}

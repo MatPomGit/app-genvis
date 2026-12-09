@@ -42,4 +42,4 @@ Testy Node w tests/web/vision.test.mjs: osobne pozycje obu tęczówek i głowy, 
 
 ## Domyślny tryb Auto
 
-Test jednostkowy sprawdza granice czasowe, powtarzalność cyklu i ręczne nadpisanie; Chromium sprawdza domyślnie zwinięty panel, ukrycie selektora, dostępność przycisku kamery, rozwinięcie i ponowne zwinięcie. Test nie jest pomiarem jakości wizualnej przejść. 
+Test jednostkowy sprawdza granice czasowe, powtarzalność cyklu i ręczne nadpisanie; Chromium sprawdza domyślnie zwinięty panel, ukrycie selektora, dostępność przycisku kamery, rozwinięcie i ponowne zwinięcie. E4.0: CI 48403720676 na adb6ab7 wykazał, że zwinięty details zachowywał prostokąty układu potomków w Chromium. Jawna reguła CSS display:none dla zamkniętego panelu usuwa je z układu. Regresja sprawdza wszystkie siedem kontrolek, brak fokusu zamkniętego selektora, fokus po rozwinięciu i ponowne ukrycie. Test nie jest pomiarem jakości wizualnej przejść. 

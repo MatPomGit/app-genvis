@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E4.0 poprawia ukrywanie panelu zaawansowanego w Chromium; zamknięte kontrolki są usunięte z układu i nawigacji klawiaturą.
+
 - 2026-12-09: domyślny automatyczny cykl czterech efektów, ręczne ustawienia w zwiniętym panelu zaawansowanym.
 
 - 2026-12-09: E6.0 dodaje automatyczną, zależną od efektu fuzję dłoni, ciała, głowy, dwóch tęczówek i zgrubnej sylwetki z maski pozy. Bez wyboru źródeł w UI; jawna zgoda kamery pozostaje.
