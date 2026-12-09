@@ -1,20 +1,24 @@
-import {ParticleEngine,resolveEffect,AdaptiveQuality} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
 import {loadVisionTracker} from "./vision.mjs";
-import {drawDiagnostics} from "./diagnostics.mjs";
+import {DiagnosticRenderer} from "./diagnostics.mjs";
 
 const el = id => document.getElementById(id);
 const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
 const stage = el("stage");
 const overlay=el("trackingOverlay"), overlayCtx=overlay.getContext("2d");
-const diagnosticsButton=el("diagnostics"), trackingInfo=el("trackingInfo");
+const diagnosticsButton=el("diagnostics"), trackingInfo=el("trackingInfo"), perfInfo=el("perfInfo");
+const diagnosticRenderer=new DiagnosticRenderer(overlayCtx);
 let diagnosticsEnabled=true;
-function clearDiagnostics(){overlayCtx.clearRect(0,0,width,height);overlay.hidden=true;trackingInfo.hidden=true;}
+function clearDiagnostics(){
+  if(!overlay.hidden)overlayCtx.clearRect(0,0,width,height);
+  diagnosticRenderer.reset();overlay.hidden=true;trackingInfo.hidden=true;
+}
 function showDiagnostics(now,tracked){
   if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
-  drawDiagnostics(overlayCtx,width,height,groups,tracked);
+  diagnosticRenderer.draw(width,height,groups,tracked);
   const message=tracked.length?`Detekcja: dłoń ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0} · punkty siły ${tracked.length}`:"Brak detekcji · aktywny tryb kursora";
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
@@ -25,6 +29,7 @@ const palettes = {
   ocean:["#d1fae5","#5eead4","#22d3ee","#0891b2","#38bdf8","#60a5fa","#818cf8","#bae6fd"]
 };
 const bg = "#080b14";
+const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
 const quality = new AdaptiveQuality(settings.count);
 const pointer = {x:0,y:0,active:false};
@@ -66,11 +71,12 @@ function paint(clear = false, dt = 1/60) {
   const palette = palettes[settings.palette];
   ctx.lineWidth=settings.size;
   ctx.lineCap="round";
+  for(const bucket of colorBuckets)bucket.length=0;
+  for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
   for (let color=0;color<palette.length;color++) {
     ctx.strokeStyle=palette[color];
     ctx.beginPath();
-    for (const p of engine.particles) {
-      if (p.color !== color) continue;
+    for (const p of colorBuckets[color]) {
       ctx.moveTo(p.px,p.py);
       ctx.lineTo(p.x === p.px && p.y === p.py ? p.x+0.2 : p.x,p.y);
     }
@@ -83,12 +89,13 @@ function resize() {
   pointer.x=pointer.active ? pointer.x*nextW/width : nextW/2;
   pointer.y=pointer.active ? pointer.y*nextH/height : nextH/2;
   width=nextW;height=nextH;
-  const dpr=Math.min(window.devicePixelRatio || 1,2);
+  const dpr=renderScale(width,height,window.devicePixelRatio || 1);
   canvas.width=Math.max(1,Math.round(width*dpr));
   canvas.height=Math.max(1,Math.round(height*dpr));
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   overlay.width=canvas.width;overlay.height=canvas.height;
   overlayCtx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+  diagnosticRenderer.reset();
   engine.resize(width,height);
   paint(true);
 }
@@ -99,6 +106,10 @@ function tick(now) {
   if(last!==null){
     const count=quality.observe(now-last,settings.count);
     if(count!==engine.particles.length)engine.setCount(count);
+    if(quality.fps!==null){
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst.";
+      if(perfInfo.textContent!==label)perfInfo.textContent=label;
+    }
   }
   last=now;
   const t=engine.time;
@@ -112,7 +123,7 @@ function tick(now) {
 }
 function syncAnimation() {
   if (frame) cancelAnimationFrame(frame);
-  frame=0;last=null;quality.resetWindow();
+  frame=0;last=null;quality.resetWindow();perfInfo.textContent="";
   el("pause").textContent=paused?"Wznów":"Pauza";
   el("pause").setAttribute("aria-pressed",String(paused));
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;

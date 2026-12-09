@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: adaptacyjna kadencja inferencji, cache warstwy śledzenia, jednokrotne grupowanie cząsteczek, ograniczenie liczby pikseli Canvas oraz widoczny FPS i liczba cząsteczek.
+
 - 2026-12-09: opcjonalna, domyślnie aktywna po starcie kamery warstwa diagnostyczna landmarków i rzeczywistych punktów siły, z komunikatem braku detekcji.
 
 - 2026-12-09: domyślny run.sh uruchamia właściwy frontend GenVis zamiast przykładowego CLI. Lokalny cache przypiętych modeli, serwer loopback, automatyczne otwarcie przeglądarki i tryb bez kamery.

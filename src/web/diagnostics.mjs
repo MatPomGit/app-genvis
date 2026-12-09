@@ -56,3 +56,21 @@ export function drawDiagnostics(ctx,width,height,groups,sources){
   }
   ctx.stroke();
 }
+
+/** Only repaint when the latest geometry, actual force markers or dimensions change. */
+export class DiagnosticRenderer{
+  constructor(ctx){this.ctx=ctx;this.previous=null;}
+  reset(){this.previous=null;}
+  draw(width,height,groups,sources){
+    const old=this.previous;
+    if(old&&old.width===width&&old.height===height&&
+       ["hand","face","pose"].every(k=>old.groups[k]===groups[k])&&
+       old.sources.length===sources.length&&sources.every((s,i)=>{
+         const a=old.sources[i];
+         return s.x===a.x&&s.y===a.y&&s.weight===a.weight&&s.active===a.active;
+       }))return false;
+    drawDiagnostics(this.ctx,width,height,groups,sources);
+    this.previous={width,height,groups,sources};
+    return true;
+  }
+}

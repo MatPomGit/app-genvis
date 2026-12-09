@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handSources,CameraController,guardVisionFetch} from "../../src/web/hands.mjs";
+import {handSources,CameraController,guardVisionFetch,inferenceInterval} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
@@ -107,4 +107,18 @@ test("usage logging guard rejects exact Google origin without forwarding or read
   await receiver.fetch(sameOrigin);
   assert.equal(calls.at(-1).args[0],sameOrigin);
   assert.equal(calls.at(-1).args.length,1);
+});
+
+test("multimodal inference backs off under load, recovers and resets on stop",async()=>{
+  const f=fake();let calls=0,clock=0,cost=40;
+  f.camera.clock=()=>clock;
+  f.detector.detectSources=()=>{calls++;clock+=cost;return [];};
+  await f.camera.start();
+  f.camera.sample(0,100,100);assert.equal(calls,1);assert.equal(f.camera.inferenceInterval,100);
+  f.video.currentTime++;
+  f.camera.sample(50,100,100);assert.equal(calls,1);
+  cost=2;f.camera.sample(100,100,100);assert.equal(calls,2);assert.equal(f.camera.inferenceInterval,90);
+  assert.equal(inferenceInterval(50,1),50);
+  assert.equal(inferenceInterval(50,1000),100);
+  f.camera.stop();assert.equal(f.camera.inferenceInterval,50);
 });

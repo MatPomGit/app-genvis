@@ -23,3 +23,5 @@ Audyt telemetrii: GENVIS_REAL_ASSETS=1 GENVIS_LONG_PRIVACY=1 python -m unittest 
 Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jest przypięte i weryfikowane, kolejne uruchomienia korzystają z cache według zawartości. Opcjonalnie --cursor-only, --no-browser, --port. Serwer nasłuchuje wyłącznie na 127.0.0.1. Jeśli cache jest uszkodzony, przenieś wskazany katalog build/local przed ponowieniem. Ctrl+C kończy serwer. To alternatywa lokalna przed autoryzowanym Pages, nie publiczny deployment.
 
 Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe landmarki i białe celowniki w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Brak detekcji oznacza fallback do kursora, nie dowód rozpoznania. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
+
+Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Dalsza izolacja inferencji w workerze wymaga osobnego audytu SDK/CSP i pomiarów.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {diagnosticLandmarks,drawDiagnostics} from "../../src/web/diagnostics.mjs";
+import {diagnosticLandmarks,drawDiagnostics,DiagnosticRenderer} from "../../src/web/diagnostics.mjs";
 
 test("bounded mirrored coordinates and visibility",()=>{
   const hand=Array.from({length:21},()=>({x:.2,y:.4}));
@@ -23,4 +23,20 @@ test("overlay draws real points and exact pixel-space source markers; clears emp
   calls.length=0;drawDiagnostics(ctx,200,100,{},[]);
   assert.deepEqual(calls[0],["clearRect",0,0,200,100]);
   assert.ok(!calls.some(c=>c[0]==="arc"));
+});
+
+test("unchanged diagnostics skip redraw; expiry, force changes and resize repaint",()=>{
+  let clears=0;
+  const ctx=Object.fromEntries(["beginPath","moveTo","lineTo","arc","stroke","fill"].map(k=>[k,()=>{}]));
+  ctx.clearRect=()=>{clears++;};
+  const renderer=new DiagnosticRenderer(ctx);
+  const hand=diagnosticLandmarks("hand",[Array.from({length:21},()=>({x:.25,y:.5}))]);
+  const s={x:20,y:30,active:true,weight:1};
+  assert.equal(renderer.draw(200,100,{hand},[s]),true);
+  assert.equal(renderer.draw(200,100,{hand},[{...s}]),false);
+  assert.equal(renderer.draw(200,100,{hand},[{...s,weight:.5}]),true);
+  assert.equal(renderer.draw(200,100,{},[]),true);
+  assert.equal(renderer.draw(400,200,{},[]),true);
+  renderer.reset();assert.equal(renderer.draw(400,200,{},[]),true);
+  assert.equal(clears,5);
 });
