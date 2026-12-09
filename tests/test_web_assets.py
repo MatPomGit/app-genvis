@@ -21,8 +21,8 @@ class MediaPipeAssetTests(unittest.TestCase):
         self.assertIsNotNone(chrome)
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp)
-            app=root/"app"
-            shutil.copytree(ROOT/"build/genvis",app)
+            app=root/"app-genvis"
+            shutil.copytree(ROOT/"build/genvis-pages",app)
             # Exercise the actual application's CSP, not a duplicate policy.
             html=(app/"index.html").read_text(encoding="utf-8")
             policy=re.search(r'<meta http-equiv="Content-Security-Policy" content="[^"]+">',html)
@@ -33,6 +33,11 @@ class MediaPipeAssetTests(unittest.TestCase):
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadHandLandmarker} from './hands.mjs';
 try {
+  if(!window.isSecureContext)throw Error("secure context required");
+  const response=await fetch("./");
+  if(!response.ok||!(await response.text()).includes("GenVis Studio"))throw Error("project root index missing");
+  const wasm=await fetch("./vendor/wasm/vision_wasm_internal.wasm");
+  if(!wasm.ok||!wasm.headers.get("content-type").includes("application/wasm"))throw Error("WASM MIME");
   const detector=await loadHandLandmarker();
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
   canvas.getContext('2d').fillRect(0,0,320,240);
@@ -67,7 +72,7 @@ try {
                         "--disable-background-networking","--no-first-run","--no-proxy-server",
                         "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
                         f"--user-data-dir={root/'profile'}","--virtual-time-budget=30000","--dump-dom",
-                        f"http://127.0.0.1:{server.server_port}/app/smoke.html"],
+                        f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
                         capture_output=True,text=True,timeout=90)
                     self.assertEqual(result.returncode,0,result.stderr)
                     self.assertIn('data-result="pass"',result.stdout,result.stdout+result.stderr)

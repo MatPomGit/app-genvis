@@ -53,6 +53,8 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Prepare local MediaPipe assets (no publication)
         run: python scripts/prepare_genvis.py
+      - name: Assemble and verify local GitHub Pages candidate
+        run: python scripts/prepare_genvis_pages.py
       - name: Test real MediaPipe on synthetic canvas
         env:
           GENVIS_REAL_ASSETS: '1'
