@@ -11,9 +11,15 @@ Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą interneto
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-## Stan
+## Prototyp E2
 
-Na obecnym etapie istnieje szkielet repozytorium i plan produktu, a nie działający frontend. Kod produkcyjny powstanie w `src/web/`. Publikacja GitHub Pages wymaga osobnego zatwierdzenia.
+W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Kamera i MediaPipe pozostają planowane. Do lokalnego uruchomienia z katalogu repozytorium:
+
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory src/web
+```
+
+Otwórz http://127.0.0.1:8000. Prototyp korzysta z natywnych modułów ES i nie wymaga npm ani bundlera. Python jest jedynie opcjonalnym lokalnym serwerem statycznym. GitHub Pages nie jest jeszcze wdrożone.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 

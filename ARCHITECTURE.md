@@ -1,8 +1,8 @@
 # Architektura Generative Vision Studio
 
-**Status: PLANNED / NOT_IMPLEMENTED.** Repozytorium zawiera scaffold. Docelowa aplikacja jest statycznym frontendem TypeScript/Vite z MediaPipe Tasks Vision i Canvas 2D.
+**Status: PARTIAL_IMPLEMENTATION.** Prototyp kursora działa jako statyczny frontend natywnych modułów ES i Canvas 2D. MediaPipe Tasks Vision, kamera i ewentualny TypeScript/Vite są planowane.
 
-## Przepływ planowany
+## Przepływ docelowy
 
 ```text
 Kamera (getUserMedia) -> Hand Landmarker -> normalizacja i filtracja
@@ -15,6 +15,14 @@ Kursor (fallback) ----------------------------+
 ```
 
 Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, docelowo 15–30 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie, z uwzględnieniem proporcji i cropu. Utrata dłoni wygasza siłę i wraca do autonomicznego pola.
+
+## Moduły istniejące
+
+| Plik | Odpowiedzialność |
+| --- | --- |
+| src/web/particles.mjs | Deterministyczna symulacja, cztery pola sił, ograniczenia dt i prędkości |
+| src/web/main.mjs | Canvas 2D, kursor, klawiatura, dotyk, parametry, cykl animacji |
+| src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
 
 ## Moduły planowane
 

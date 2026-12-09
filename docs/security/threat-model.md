@@ -1,6 +1,6 @@
 # Model zagrożeń aplikacji
 
-**Ocena ryzyka: NOT_ASSESSED.** To lista obowiązkowych obszarów analizy, nie potwierdzenie zabezpieczeń. Decyzję architektoniczną dotyczącą granic bezpieczeństwa dokumentuje [ADR-0002](../adr/0002-security-boundaries.md).
+**Ocena ryzyka: PARTIAL / NOT_VERIFIED.** Prototyp nie ma dostępu do kamery, nie używa magazynu danych ani zewnętrznych bibliotek. CSP w index.html ogranicza skrypty i style do tego samego hosta, blokuje connect-src, obiekty i formularze. Ryzyka: zmodyfikowany host statyczny, przeciążenie renderowania, przyszłe uprawnienia kamery i telemetria zależności. Kontrole prototypu: ograniczenia liczby cząsteczek, dt, prędkości; pauza w ukrytej karcie i preferencja reduced motion. Dowody przeglądarkowe i licencyjne wymagają weryfikacji na exact SHA. To lista obowiązkowych obszarów analizy, nie potwierdzenie zabezpieczeń. Decyzję architektoniczną dotyczącą granic bezpieczeństwa dokumentuje [ADR-0002](../adr/0002-security-boundaries.md).
 
 ## Minimalna analiza po rozpoczęciu implementacji
 

@@ -1,6 +1,6 @@
 # ROADMAP
 
-**Plan 1.0.0 | 2026-12-09.** Stan: scaffold. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
+**Plan 1.0.0 | 2026-12-09.** Stan: częściowy prototyp kursora; kryteria MVP pozostają otwarte. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
 
 Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://github.com/OWNER/REPO/pull/123`. Raport: `python scripts/roadmap_progress.py`. Statusy sprzętowe i syntetyczne rozdzielamy.
 

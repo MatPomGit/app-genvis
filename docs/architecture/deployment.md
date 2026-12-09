@@ -1,6 +1,6 @@
 # Topologia uruchomienia i wdrożenia
 
-**Status: NOT_DEPLOYED.** Kopia szablonu nie oznacza uruchomionej usługi.
+**Status: NOT_DEPLOYED.** Prototyp jest statycznym katalogiem src/web, uruchamianym lokalnie przez serwer HTTP loopback opisany w [runbook](../runbook.md). Produkcja nie została uruchomiona. Publikacja wymaga osobnej kontroli artefaktu aplikacji, polityki Pages i zgody.
 
 ## Po powstaniu aplikacji
 

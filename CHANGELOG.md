@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: dodano pierwszy statyczny prototyp GenVis: cztery efekty cząsteczkowe, sterowanie kursorem/dotykiem/klawiaturą, suwaki, trzy palety, pauza, reset i pełny ekran; testy JS i syntetyczny smoke Chromium. MediaPipe pozostaje planowany.
+
 - 2026-12-09: skonfigurowano projekt Generative Vision Studio; zdefiniowano plan przeglądarkowego MVP, MediaPipe, grafiki cząsteczkowej i prywatności. Kod aplikacji pozostaje planowany.
 
 - 2026-11-29: doprecyzowano ARCHITECTURE.md, polecenia agentów i limity dokumentacji.

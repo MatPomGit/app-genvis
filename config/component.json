@@ -11,8 +11,10 @@
   "platforms": [
     "web"
   ],
-  "runtime": "Browser (TypeScript, MediaPipe Tasks Vision, Canvas 2D; planned)",
-  "interface_types": [],
+  "runtime": "Browser (native ES modules, Canvas 2D; MediaPipe planned)",
+  "interface_types": [
+    "web"
+  ],
   "source_paths": [
     "src"
   ],

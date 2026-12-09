@@ -11,9 +11,9 @@ device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: review_scope_and_verify_scaffold_then_implement_mvp
+next_action: validate_particle_prototype_then_integrate_mediapipe
 blockers:
-  - run_scaffold_checks
   - verify_mediapipe_model_wasm_licenses_and_pins
-  - implement_and_validate_web_runtime
+  - verify_particle_prototype_on_exact_sha
+  - integrate_and_validate_mediapipe_camera
   - verify_third_party_rights_and_release_approval

@@ -1,6 +1,6 @@
 # Prywatność GenVis
 
-**Status: projekt kontroli / NOT_VERIFIED.**
+**Status: PARTIAL_IMPLEMENTATION / NOT_VERIFIED.** Prototyp E2 przetwarza jedynie pozycję kursora, dotyk i klawisze w pamięci. Brak kamery, mikrofonu, magazynu, bibliotek sieciowych i eksportu. Zasoby statyczne są lokalne; CSP blokuje connect-src. Plan kamery poniżej pozostaje projektowany.
 
 Kamera uruchamiana po kliknięciu i zgodzie przeglądarki. Aplikacja ma analizować klatki i punkty dłoni lokalnie w pamięci, bez mikrofonu, identyfikacji osób, zapisu nagrań, analityki i transmisji danych wizyjnych. Użytkownik może zatrzymać kamerę, a aplikacja zwalnia wszystkie tracks także przy zamknięciu lub awarii. Tryb kursora jest dostępny przy odmowie zgody.
 

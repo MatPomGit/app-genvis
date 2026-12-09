@@ -23,3 +23,7 @@ Testy wykonuj w izolowanym środowisku, z minimalnymi uprawnieniami i bez ujawni
 ## Kontrola publicznej witryny
 
 CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` oraz `python scripts/validate_pages.py --site-dir site`. Sprawdza zgodność kodu z bieżącym SHA `pull_request.head.sha` (lub SHA zdarzenia push); poprawny test PR nie jest testem konfiguracji GitHub Pages ani zgodą na publikację.
+
+## Prototyp Web E2
+
+`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Test przeglądarkowy sprawdza widoczne cząsteczki, cztery efekty, suwaki, pauzę i reset. Nie potwierdza fizycznej kamery, pełnego ekranu, latencji ani braku telemetrii MediaPipe.
