@@ -18,3 +18,5 @@ Data: 2026-12-09. Base PR HEAD: 12c15a7f3a8c80acee7ab6c9381577a1cc5f9c33. Issue 
 6. Build pod ścieżką projektu i audyt zawartości statycznego artefaktu; dostosować politykę Pages bez osłabienia bramek. Publikacja po osobnej zgodzie.
 
 Nie oznaczać kryteriów M1/M2 jako ukończonych przed potwierdzeniem na exact SHA. Bez nowych bibliotek i GPU do czasu realnej potrzeby.
+
+Kontrola po pierwszej poprawce: https://github.com/MatPomGit/app-genvis/actions/runs/48395025361 — wszystkie wcześniejsze testy kontraktowe PASS; layout FAIL, ponieważ raport utworzył zabroniony katalog reviews/. Raport przeniesiono do docs/; walidator układu pozostaje bez zmian.
