@@ -1,17 +1,17 @@
 # ROADMAP
 
-**Plan 1.0.0 | 2026-12-09.** Stan: częściowy prototyp kursora; kryteria MVP pozostają otwarte. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
+**Plan 1.0.0 | 2026-12-09.** Stan: prototyp kursora i kamery z realną inferencją potwierdzoną na syntetycznym Canvas w E3. Kryteria fizycznej kamery, pełnego smoke i wydania pozostają otwarte. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
 
 Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://github.com/OWNER/REPO/pull/123`. Raport: `python scripts/roadmap_progress.py`. Statusy sprzętowe i syntetyczne rozdzielamy.
 
 ## M0 Koncepcja
 
-- [ ] M0.1 Uzgodniono cel, odbiorców i zakres
-- [ ] M0.2 Uzgodniono kryteria akceptacji MVP z Issue #1
+- [x] M0.1 Uzgodniono cel, odbiorców i zakres | evidence: https://github.com/MatPomGit/app-genvis/issues/1
+- [x] M0.2 Uzgodniono kryteria akceptacji MVP z Issue #1 | evidence: https://github.com/MatPomGit/app-genvis/issues/1
 
 ## M1 Architektura
 
-- [ ] M1.1 Walidacja struktury przechodzi
+- [x] M1.1 Walidacja struktury przechodzi (E3; aktualny HEAD podlega ponownej kontroli) | evidence: https://github.com/MatPomGit/app-genvis/actions/runs/48398859870
 - [ ] M1.2 Udokumentowano kontrakty, właścicieli, przypięte zależności MediaPipe i status integracji LIB
 
 ## M2 MVP

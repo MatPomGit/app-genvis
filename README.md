@@ -1,6 +1,6 @@
 # Generative Vision Studio
 
-**app-genvis | 0.1.0 (planowana) | SCAFFOLD / NOT_VERIFIED.** Autor: Mateusz Pomianek.
+**app-genvis | 0.1.0 (planowana) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
@@ -11,7 +11,7 @@ Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą interneto
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-## Prototyp E3
+## Prototyp E4
 
 W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Dodano adapter kamery i MediaPipe Hand Landmarker, obsługę dwóch dłoni oraz modulację siły przez pinch. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
 
@@ -30,7 +30,7 @@ python scripts/prepare_genvis.py
 python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis
 ```
 
-Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypt nie publikuje plików. Fizyczna kamera, zatwierdzenie hashy i prawa do dystrybucji wymagają oddzielnej weryfikacji.
+Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypt nie publikuje plików. Model i pakiet mają przypięte sumy kontrolne. CI E3 potwierdził inferencję na syntetycznej klatce. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 

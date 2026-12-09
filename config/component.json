@@ -11,7 +11,7 @@
   "platforms": [
     "web"
   ],
-  "runtime": "Browser (native ES modules, Canvas 2D; MediaPipe planned)",
+  "runtime": "Browser (native ES modules, Canvas 2D, MediaPipe Hand Landmarker 1.3.0)",
   "interface_types": [
     "web"
   ],
@@ -25,7 +25,9 @@
   "network_egress": "unassessed",
   "repository_url": "https://github.com/MatPomGit/app-genvis",
   "documentation_url": "https://github.com/MatPomGit/app-genvis",
-  "dependency_lockfiles": [],
+  "dependency_lockfiles": [
+    "config/mediapipe-assets.json"
+  ],
   "consumers": [],
   "related_msc_repositories": []
 }

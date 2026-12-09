@@ -27,3 +27,7 @@ CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` o
 ## Prototyp Web E2
 
 `node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Test przeglądarkowy sprawdza widoczne cząsteczki, cztery efekty, suwaki, pauzę i reset. Nie potwierdza fizycznej kamery, pełnego ekranu, latencji ani braku telemetrii MediaPipe.
+
+## MediaPipe E3/E4
+
+Dowód E3: https://github.com/MatPomGit/app-genvis/actions/runs/48398859870 (HEAD 03f31cbd222e7f2feaebd66068207466cd0ee8ba). CI potwierdził przygotowanie modelu i pakietu oraz inferencję na syntetycznym Canvas. E4 rozszerza testy Node o utratę dłoni, odłączony track, błąd odtwarzania i restart po anulowaniu; testy Pythona o obowiązkowy pin SHA-512. Po `python scripts/prepare_genvis.py` polecenie `GENVIS_REAL_ASSETS=1 python -m unittest discover -s tests -p test_web_assets.py -v` sprawdza realny model, trzy puste klatki i zablokowanie zewnętrznego fetch przez rzeczywistą politykę CSP. DNS poza loopback jest dodatkowo blokowany w Chromium. Wynik E4 musi być odczytany dla aktualnego HEAD. Testy nie stanowią dowodu rozpoznania realnej dłoni, fizycznej kamery, wszystkich kanałów egress, wydajności i praw do redystrybucji.
