@@ -155,8 +155,19 @@ try {
     await wait(()=>button.getAttribute('aria-pressed')==='false'&&videoUI.srcObject===null,'UI camera stopped');
     assert(active.every(t=>t.readyState==='ended'),'UI leaked track');
   };
-  const blockedRequests=[];
-  d.addEventListener('securitypolicyviolation',e=>blockedRequests.push(e.effectiveDirective));
+  // Record only origin/scheme and source basename; never query strings or payloads.
+  const blockedRequests=new Map();
+  function safeTarget(value){
+    if(['inline','eval','wasm-eval','self',''].includes(value))return value||'unknown';
+    try{const u=new URL(value);return ['http:','https:','ws:','wss:'].includes(u.protocol)?u.origin:u.protocol;}
+    catch{return 'unknown';}
+  }
+  d.addEventListener('securitypolicyviolation',e=>{
+    let source=safeTarget(e.sourceFile);
+    try{const u=new URL(e.sourceFile);if(u.origin===location.origin)source=u.pathname.split('/').pop()||'document';}catch{}
+    const key=JSON.stringify({directive:e.effectiveDirective,target:safeTarget(e.blockedURI),source,disposition:e.disposition});
+    blockedRequests.set(key,(blockedRequests.get(key)??0)+1);
+  });
   w.performance.setResourceTimingBufferSize(1000);
   assert(button.getAttribute('aria-pressed')==='false'&&videoUI.hidden,'UI initially private');
   let active=await start();
@@ -198,7 +209,7 @@ try {
   const resources=w.performance.getEntriesByType('resource').map(e=>new URL(e.name));
   const external=resources.filter(u=>u.origin!==location.origin);
   assert(external.length===0,'unexpected external resource: '+external.map(u=>u.origin).join(', '));
-  document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:blockedRequests.length,positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
+  document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:[...blockedRequests.values()].reduce((a,b)=>a+b,0),csp_details:[...blockedRequests.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([key,count])=>({...JSON.parse(key),count})),positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
   iframe.remove();
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
@@ -255,6 +266,7 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     self.assertEqual(report["result"],"pass",str(report)+diagnostics)
                     metrics=json.loads(report["metrics"])
                     self.assertGreater(metrics["observed_raf_fps"],0)
+                    self.assertLessEqual(sum(item["count"] for item in metrics["csp_details"]),metrics["csp_violations"])
                     print("GENVIS_SYNTHETIC_METRICS "+json.dumps(metrics,sort_keys=True),flush=True)
                 finally:
                     server.shutdown();thread.join(timeout=5)

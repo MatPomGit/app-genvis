@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E4.0 dodaje diagnostykę CSP bez zapisu payloadów, negatywne testy bramki publikacji i ręczny workflow Pages z domyślnie zablokowaną dystrybucją.
+
 - 2026-12-09: E6.0 rozszerza testy rzeczywistego GUI, syntetycznej kamery, raport czasu klatki, ograniczoną kontrolę Resource Timing i opcjonalne dodatnie kontrole na lokalnych zatwierdzonych obrazach.
 
 - 2026-12-09: E4.0 serializuje i anuluje ładowanie modeli, odświeża wagi i TTL między inferencjami, sygnalizuje ograniczony tryb oraz dostosowuje liczbę cząsteczek do czasu klatki. Dodano regresje, kontrolę spójności pinów i test MediaStream z syntetycznym urządzeniem Chromium; wymagany nowy CI.

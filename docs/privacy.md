@@ -9,3 +9,5 @@ Statyczne zasoby aplikacji i model mają być dostarczane z tego samego hosta po
 Planowany późniejszy eksport obejmie wyłącznie wygenerowaną kompozycję, po świadomej decyzji użytkownika. Nie jest funkcją MVP.
 
 E6.0: test syntetycznej sesji w rzeczywistym DOM rejestruje liczbę wpisów Resource Timing i zdarzeń CSP, odrzuca zewnętrzne wpisy zasobów. Izolacja DNS pozostaje aktywna. To kontrola ograniczona: Resource Timing nie obejmuje wszystkich kanałów, zdarzenia CSP nie dowodzą braku prób telemetrii, a test nie mierzy ruchu pakietowego na urządzeniu. Pełny audyt egress pozostaje otwarty.
+
+E4 po PR #4: CI 48413529700 odnotował 15 zdarzeń CSP i 52 wpisy Resource Timing, bez zewnętrznych wpisów. Kierunek i przyczyna naruszeń nie zostały zapisane w poprzednim raporcie. Rozszerzenie testu agreguje dyrektywę, origin/schemat, źródło (lokalna nazwa pliku) i disposition; bez ścieżek zewnętrznych, query, payloadów i obrazu. CSP aplikacji pozostaje bez zmian. Wynik wymaga CI nowego SHA; pełny audyt egress nadal otwarty.

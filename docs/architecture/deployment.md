@@ -9,3 +9,5 @@ Opisz oddzielnie środowiska develop/test/staging/production (tylko te rzeczywi�
 Każde wdrożenie powinno mieć identyfikator wydania i commit SHA, plan migracji, kopię zapasową gdy modyfikuje dane, procedurę rollbacku, smoke test, obserwowalne kryteria zdrowia oraz raport wykonania. Instalacja pakietu, działający proces i zweryfikowany przypadek użycia to trzy różne stany.
 
 Zmiany środowisk produkcyjnych muszą respektować rzeczywiste uprawnienia i lokalne polityki hosta. Scalenie PR nie upoważnia do automatycznego restartu usług. Używaj [runbook](../runbook.md), [instalacji](../installation.md) i [wydań](../releases.md).
+
+E4: dodano ręczny workflow GenVis Pages, domyślnie blokowany przez preflight. Job build ma contents: read, a osobny job deploy uprawnienia pages: write oraz id-token: write. Artefakt jest zamkniętym katalogiem build/genvis-pages. Konfiguracja i autoryzacja środowiska pozostają po stronie właściciela.

@@ -1,0 +1,70 @@
+name: GenVis Pages (authorized manual deployment)
+
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: Exact reviewed main commit SHA
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: genvis-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Checkout dispatch revision
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Require explicit distribution approval and exact SHA
+        env:
+          REQUESTED_SHA: ${{ inputs.approved_sha }}
+          APPROVED_SHA: ${{ vars.GENVIS_PAGES_APPROVED_SHA }}
+        run: python scripts/check_genvis_deployment.py
+      - name: Validate repository and build approved candidate
+        run: |
+          python -m pip install --disable-pip-version-check -r requirements-ci.txt
+          python -m pip check
+          python scripts/validate_repository.py --phase scaffold
+          python -m unittest discover -s tests -v
+          python scripts/prepare_genvis.py
+          python scripts/prepare_genvis_pages.py
+      - name: Verify the assembled candidate
+        env:
+          GENVIS_REAL_ASSETS: '1'
+        run: |
+          python -m unittest discover -s tests -p test_web_assets.py -v
+          python -m unittest discover -s tests -p test_web_prototype.py -v
+      - name: Upload only the reviewed Pages candidate
+        uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+        with:
+          path: build/genvis-pages
+          retention-days: 1
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy reviewed artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e
