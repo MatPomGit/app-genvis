@@ -32,6 +32,7 @@ class MediaPipeAssetTests(unittest.TestCase):
                 '<body data-result="pending"><script type="module" src="./smoke.mjs"></script>',
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
+import {CameraController} from './hands.mjs';
 try {
   if(!window.isSecureContext)throw Error("secure context required");
   const response=await fetch("./");
@@ -65,6 +66,35 @@ try {
     );
     await Promise.all([blocked,request]);
   } finally {detector.close();}
+  // Real browser MediaStream with Chromium's synthetic capture device.
+  const video=document.createElement('video');video.muted=true;video.playsInline=true;
+  document.body.append(video);
+  let stream=null,denied=false;
+  const camera=new CameraController({video,createDetector:loadVisionTracker,requestStream:async options=>{
+    if(denied)throw new DOMException('synthetic refusal','NotAllowedError');
+    stream=await navigator.mediaDevices.getUserMedia(options);
+    return stream;
+  }});
+  try {
+    await camera.start();
+    if(camera.state!=='active'||!stream||camera.detector.degraded)throw Error('fake-camera startup failed');
+    const tracks=stream.getTracks();
+    if(tracks.length!==1||tracks[0].kind!=='video'||tracks[0].readyState!=='live')throw Error('unexpected capture tracks');
+    const until=performance.now()+5000;
+    while(video.readyState<2&&performance.now()<until)await new Promise(r=>setTimeout(r,30));
+    if(video.readyState<2)throw Error('fake-camera frame unavailable');
+    camera.sample(performance.now(),320,240,'flow');
+    if(camera.state!=='active')throw Error('fake-camera inference failed');
+    camera.stop();
+    if(camera.state!=='idle'||video.srcObject!==null||tracks.some(t=>t.readyState!=='ended'))throw Error('capture not released');
+    denied=true;await camera.start();
+    if(camera.state!=='error'||camera.detector!==null||camera.stream!==null)throw Error('refusal fallback failed');
+    denied=false;await camera.start();
+    if(camera.state!=='active')throw Error('restart failed');
+    const restarted=stream.getTracks();
+    camera.stop();
+    if(restarted.some(t=>t.readyState!=='ended'))throw Error('restart capture not released');
+  } finally {camera.stop();video.remove();}
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
 await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000)})});
@@ -97,12 +127,13 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     with (root/"chromium.log").open("w+b") as log:
                         browser=subprocess.Popen([chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
                             "--disable-background-networking","--no-first-run","--no-proxy-server",
+                            "--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream",
                             "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
                             f"--user-data-dir={root/'profile'}",
                             f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
                             stdout=log,stderr=log)
                         try:
-                            received=completed.wait(60)
+                            received=completed.wait(90)
                         finally:
                             browser.terminate()
                             try:
