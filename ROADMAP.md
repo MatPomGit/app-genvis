@@ -64,3 +64,5 @@ Wersje są propozycją zakresu, nie deklaracją wydanych pakietów. Kolejność 
 E4 gotowości Pages: diagnostyka zdarzeń CSP i ręczny workflow z bramką exact SHA; wynik wymaga CI. Prawa dystrybucyjne, walidacja fizyczna, niezależny review oraz autoryzacja i runtime HTTPS pozostają otwarte.
 
 CI 48418719217 potwierdził syntetyczny guard telemetrii i sesję 65 s (0 CSP). PR #5 scalono do main 1e0bbfc2a02e36f202a346c3ea60cfe12c9de7bb; dowód main podlega odczytowi. Dodano lokalny launcher realnego frontendu; jego weryfikacja pozostaje otwarta. Brak autoryzowanego Pages i dowodów fizycznej kamery.
+
+PR #7 E5: CI 48423442457 PASS na f36659e76d392471da97a94e11fa9518d415b375, identyczne drzewo main fcd7a01; 60 FPS na syntetycznym strumieniu, autostart i trzy modele w workerze. E7 wykazał luki w granicy CSP workera, recovery, dodatniej detekcji i kopiowaniu buforów. E4 wdraża poprawki, E5 weryfikuje nowy SHA; prawa, fizyczny sprzęt, niezależna recenzja i Pages nadal otwarte.

@@ -52,4 +52,4 @@ Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie je
 
 Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte punkty i kontury twarzy z tęczówkami, fioletowy szkielet ciała i białe celowniki rzeczywistych punktów siły. Status odróżnia brak detekcji i fallback kursora. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
 
-Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
+Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.

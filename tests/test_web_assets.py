@@ -144,8 +144,9 @@ try {
     try{
       for(const kind of ['hand','face','pose']){
         const image=new Image();image.src='./positive-'+kind+'.jpg';await image.decode();
-        frame.getContext('2d').clearRect(0,0,320,240);
-        frame.getContext('2d').drawImage(image,0,0,320,240);
+        const ratio=Math.min(1,640/Math.max(image.width,image.height));
+        frame.width=Math.max(1,Math.round(image.width*ratio));frame.height=Math.max(1,Math.round(image.height*ratio));
+        frame.getContext('2d').drawImage(image,0,0,frame.width,frame.height);
         const start=performance.now();let found=false;
         while(performance.now()-start<6000){
           const now=performance.now();
