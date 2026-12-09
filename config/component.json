@@ -11,7 +11,7 @@
   "platforms": [
     "web"
   ],
-  "runtime": "Browser (native ES modules, Canvas 2D, MediaPipe Hand Landmarker 1.3.0)",
+  "runtime": "Browser (ES modules, Canvas 2D, MediaPipe Hand/Face/Pose Landmarker 1.3.0)",
   "interface_types": [
     "web"
   ],

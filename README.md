@@ -2,18 +2,18 @@
 
 **app-genvis | 0.1.0 (planowana) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
-Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
+Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
-## Planowane funkcje MVP
+## Funkcje prototypu
 
 - Particle Attraction, Repulsion, Vortex i Flow Field.
-- Śledzenie jednej lub dwóch dłoni za pomocą MediaPipe Hand Landmarker; tryb kursora działa także bez kamery.
+- Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki, głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-## Prototyp E5
+## Prototyp E6
 
-W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Dodano adapter kamery i MediaPipe Hand Landmarker, obsługę dwóch dłoni oraz modulację siły przez pinch. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
+W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Adapter MediaPipe łączy Hand, Face i Pose Landmarker Lite. Interfejs pozostaje prosty: wybór efektu i parametrów, włączenie/wyłączenie kamery, bez wyboru źródeł. Pozycja tęczówek jest współrzędną obrazu, nie skalibrowanym punktem spojrzenia na ekran. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1 --directory src/web
@@ -31,7 +31,7 @@ python scripts/prepare_genvis_pages.py
 python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
 ```
 
-Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3 potwierdził inferencję na syntetycznej klatce. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
+Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3–E5 potwierdził inferencję modelu dłoni na syntetycznej klatce; CI E6 weryfikuje rozszerzone trzy modele. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 

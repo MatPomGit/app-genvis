@@ -5,7 +5,7 @@
 ## Przepływ docelowy
 
 ```text
-Kamera (getUserMedia) -> Hand Landmarker -> normalizacja i filtracja
+Kamera (getUserMedia) -> Hand / Face / Pose -> automatyczna fuzja
                                               |
 Kursor (fallback) ----------------------------+
                                               v
@@ -14,7 +14,7 @@ Kursor (fallback) ----------------------------+
                                   efekt i parametry UI
 ```
 
-Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie 20 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Utrata dłoni lub próbka starsza niż 250 ms przywraca kursor albo autonomiczne pole. Pauza zatrzymuje kamerę; ponowne włączenie kamery wymaga działania użytkownika. Podgląd lustrzany bez markerów.
+Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie jedna inferencja na nową klatkę i 30 wywołań łącznie na sekundę. Minimalne odstępy poszczególnych modeli: Hand 50 ms, Face 100 ms, Pose 125 ms; kolejka round robin. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Próbki modelu wygasają po 350 ms, a nieaktualna klatka kamery po 250 ms. Automatyczna fuzja dobiera wagi do efektu i dostępnych punktów, ogranicza sumę wag do 4, usuwa redundantny punkt głowy z pozy; awaria modelu odłącza go bez zatrzymywania pozostałych. Po utracie wszystkich źródeł działa kursor albo autonomiczne pole. Pauza zatrzymuje kamerę; ponowne włączenie kamery wymaga działania użytkownika. Podgląd lustrzany bez markerów.
 
 ## Moduły istniejące
 
@@ -23,7 +23,8 @@ Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymaln
 | src/web/particles.mjs | Deterministyczna symulacja, cztery pola sił, ograniczenia dt i prędkości |
 | src/web/main.mjs | Canvas 2D, kursor, klawiatura, dotyk, parametry, cykl animacji |
 | src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
-| src/web/hands.mjs | Cykl życia kamery, lokalny model, dwie dłonie, pinch |
+| src/web/hands.mjs | Cykl życia kamery, wspólny loader, dwie dłonie, pinch |
+| src/web/vision.mjs | Face, Pose, głowa, obie tęczówki, zgrubne centroidy maski; automatyczna fuzja |
 | scripts/prepare_genvis.py | Build testowy zasobów i raport hashy |
 | scripts/prepare_genvis_pages.py | Lokalny kandydat Pages, allowlista i weryfikacja integralności |
 
