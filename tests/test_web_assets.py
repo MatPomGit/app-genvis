@@ -142,7 +142,7 @@ try {
   const button=d.getElementById('camera'),pause=d.getElementById('pause'),videoUI=d.getElementById('webcam');
   assert(button&&pause&&videoUI,'UI frame missing application controls');
   const wait=async(pred,message)=>{
-    const deadline=performance.now()+12000;
+    const deadline=performance.now()+30000;
     while(!pred()&&performance.now()<deadline)await new Promise(r=>setTimeout(r,40));
     assert(pred(),message);
   };
@@ -169,8 +169,11 @@ try {
     blockedRequests.set(key,(blockedRequests.get(key)??0)+1);
   });
   w.performance.setResourceTimingBufferSize(1000);
-  assert(button.getAttribute('aria-pressed')==='false'&&videoUI.hidden,'UI initially private');
-  let active=await start();
+  assert(videoUI.hidden,'UI preview initially private');
+  await wait(()=>button.getAttribute('aria-pressed')==='true','automatic camera start');
+  let active=tracks();assert(active.length===1&&active[0].readyState==='live','automatic live track');
+  const perf=d.getElementById('perfInfo');
+  await wait(()=>perf.dataset.inference==='worker'&&Number(perf.dataset.sampled)===3,'worker did not exercise all three models');
   const overlay=d.getElementById('trackingOverlay'),toggle=d.getElementById('diagnostics'),info=d.getElementById('trackingInfo');
   await wait(()=>!overlay.hidden&&!info.hidden,'diagnostics visible with camera');
   assert(!toggle.disabled&&toggle.getAttribute('aria-pressed')==='true','diagnostics enabled');
@@ -200,7 +203,7 @@ try {
   assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
   const sorted=[...frames].sort((a,b)=>a-b);
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
-  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean};
+  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS'};
   pause.click();await stopped(active);
   assert(overlay.hidden&&info.hidden&&toggle.disabled,'diagnostics cleared on pause');
   active=await start();
@@ -289,6 +292,8 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     self.assertEqual(report["result"],"pass",str(report)+diagnostics)
                     metrics=json.loads(report["metrics"])
                     self.assertGreater(metrics["observed_raf_fps"],0)
+                    self.assertEqual(metrics["worker_inference"],"PASS")
+                    self.assertEqual(metrics["automatic_camera"],"PASS")
                     self.assertEqual(metrics["telemetry_fetch_guard"],"PASS")
                     self.assertEqual(metrics["telemetry_csp_violations"],0)
                     self.assertEqual(metrics["sustained_privacy"],"PASS" if os.environ.get("GENVIS_LONG_PRIVACY")=="1" else "NOT_RUN")

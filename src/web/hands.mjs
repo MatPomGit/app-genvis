@@ -28,7 +28,7 @@ export function guardVisionFetch(nativeFetch,base){
   };
 }
 let fetchGuardInstalled=false;
-function installVisionFetchGuard(){
+export function installVisionFetchGuard(){
   if(fetchGuardInstalled)return;
   globalThis.fetch=guardVisionFetch(globalThis.fetch,globalThis.location.href);
   fetchGuardInstalled=true;
@@ -118,7 +118,7 @@ export class CameraController{
         if(this.detector.detectSources){
           const started=this.clock();
           this.hands=this.detector.detectSources(this.video,now,effect);
-          this.inferenceInterval=inferenceInterval(this.inferenceInterval,this.clock()-started);
+          this.inferenceInterval=this.detector.executionMode==="worker"?50:inferenceInterval(this.inferenceInterval,this.clock()-started);
           const message=this.detector.degraded?"Kamera aktywna · tryb ograniczony":"Kamera aktywna";
           if(this.activeMessage!==message){this.activeMessage=message;this.setState("active",message);}
         }else{

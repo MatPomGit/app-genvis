@@ -1,6 +1,6 @@
 import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
-import {loadVisionTracker} from "./vision.mjs";
+import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
 
 const el = id => document.getElementById(id);
@@ -37,7 +37,7 @@ let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null
 let width = 1, height = 1;
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
-const camera=new CameraController({video,createDetector:loadVisionTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
+const camera=new CameraController({video,createDetector:loadPreferredTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
   cameraMessage=message||"Tryb kursora";
   cameraButton.textContent=state==="starting"?"Anuluj":state==="active"?"Wyłącz kamerę":"Włącz kamerę";
   cameraButton.setAttribute("aria-pressed",String(state==="active"));
@@ -47,11 +47,14 @@ const camera=new CameraController({video,createDetector:loadVisionTracker,reques
   else clearDiagnostics();
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
 }});
-cameraButton.addEventListener("click",()=>{
-  if(camera.state==="active"||camera.state==="starting"){camera.stop();return;}
+function startCamera(){
   if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraMessage="Kamera wymaga HTTPS lub localhost";syncAnimation();return;}
   if(paused){paused=false;syncAnimation();}
   void camera.start();
+}
+cameraButton.addEventListener("click",()=>{
+  if(camera.state==="active"||camera.state==="starting"){camera.stop();return;}
+  startCamera();
 });
 preview.addEventListener("change",()=>{video.hidden=camera.state!=="active"||!preview.checked;});
 diagnosticsButton.addEventListener("click",()=>{
@@ -107,7 +110,11 @@ function tick(now) {
     const count=quality.observe(now-last,settings.count);
     if(count!==engine.particles.length)engine.setCount(count);
     if(quality.fps!==null){
-      const label=Math.round(quality.fps)+" FPS · "+count+" cząst.";
+      const mode=camera.detector?.executionMode;
+      const backend=mode==="worker"?"Worker "+camera.detector.backend:mode==="main"?"CPU": "";
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst."+(backend?" · "+backend:"");
+      perfInfo.dataset.inference=mode??"";
+      perfInfo.dataset.sampled=String(camera.detector?.sampledModels??0);
       if(perfInfo.textContent!==label)perfInfo.textContent=label;
     }
   }
@@ -174,3 +181,6 @@ window.addEventListener("resize",resize);
 new ResizeObserver(resize).observe(stage);
 resize();
 syncAnimation();
+// One automatic attempt on opening a visible page. Browser consent is mandatory;
+// refusal, pause or manual stop never triggers another automatic request.
+if(!paused&&!document.hidden)startCamera();

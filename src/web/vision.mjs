@@ -70,13 +70,13 @@ export class VisionTracker{
     this.cursor=0;this.diagnosticsEnabled=true;
   }
   get degraded(){return this.tasks.filter(t=>t.detector).length<3;}
-  detectSources(video,now,effect){
+  detectSources(video,now,effect,frameId=video.currentTime){
     for(let i=0;i<this.tasks.length;i++){
       const index=(this.cursor+i)%this.tasks.length;
       const task=this.tasks[index];
-      if(!task.detector||task.frame===video.currentTime||now-task.at<task.period)continue;
+      if(!task.detector||task.frame===frameId||now-task.at<task.period)continue;
       this.cursor=(index+1)%this.tasks.length;
-      task.frame=video.currentTime;task.at=now;
+      task.frame=frameId;task.at=now;
       try{
         if(task.kind==="pose"){
           task.detector.detectForVideo(video,now,result=>{
@@ -87,7 +87,7 @@ export class VisionTracker{
         }else{
           const result=task.detector.detectForVideo(video,now);
           if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks(task.kind,task.kind==="face"?result.faceLandmarks:result.landmarks);
-          task.points=task.kind==="hand"?handSources(result.landmarks,video.videoWidth/video.videoHeight).map(p=>({...p,kind:"hand"})):faceSources(result);
+          task.points=task.kind==="hand"?handSources(result.landmarks,(video.videoWidth??video.width)/(video.videoHeight??video.height)).map(p=>({...p,kind:"hand"})):faceSources(result);
         }
       }catch{
         task.points=[];task.silhouette=[];task.landmarks=[];
@@ -126,10 +126,10 @@ export class VisionTracker{
   }
 }
 
-export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks){
+export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks,{preferGPU=false}={}){
   const {api,vision,root}=await load();
   if(cancelled())return null;
-  const models={};
+  const models={},delegates={};
   const specs=[
     ["hand",api.HandLandmarker,"hand_landmarker.task",{numHands:2}],
     ["face",api.FaceLandmarker,"face_landmarker.task",{numFaces:1,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false}],
@@ -138,14 +138,29 @@ export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks
   const release=()=>{for(const model of Object.values(models)){try{model.close();}catch{}}};
   for(const [kind,Model,file,options] of specs){
     if(cancelled()){release();return null;}
-    try{
-      models[kind]=await Model.createFromOptions(vision,{
-        baseOptions:{modelAssetPath:new URL(file,root).href,delegate:"CPU"},
-        runningMode:"VIDEO",...options
-      });
-    }catch{/* Other locally available sources remain usable. */}
+    for(const delegate of preferGPU?["GPU","CPU"]:["CPU"]){
+      if(cancelled()){release();return null;}
+      let model;
+      try{
+        const canvas=delegate==="GPU"?new OffscreenCanvas(1,1):undefined;
+        model=await Model.createFromOptions(vision,{
+          baseOptions:{modelAssetPath:new URL(file,root).href,delegate},
+          runningMode:"VIDEO",...options,...(canvas?{canvas}:{})
+        });
+        if(delegate==="GPU"){
+          // Check actual execution before selecting GPU, not just initialization.
+          const probe=new OffscreenCanvas(32,32);
+          probe.getContext("2d").fillRect(0,0,32,32);
+          if(kind==="pose")model.detectForVideo(probe,0,()=>{});
+          else model.detectForVideo(probe,0);
+        }
+        models[kind]=model;delegates[kind]=delegate;break;
+      }catch{try{model?.close();}catch{}}
+    }
     if(cancelled()){release();return null;}
   }
   if(!Object.keys(models).length)throw Error("No local vision models available");
-  return new VisionTracker(models);
+  const tracker=new VisionTracker(models);
+  for(const task of tracker.tasks)task.delegate=delegates[task.kind];
+  return tracker;
 }
