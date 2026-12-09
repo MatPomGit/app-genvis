@@ -125,3 +125,15 @@ test("optimized simulation preserves one-step reference physics with 18 sources"
     engine.particles.forEach((p,i)=>{for(const key of ["x","y","vx","vy"])assert.ok(Math.abs(p[key]-expected[i][key])<1e-9);});
   }
 });
+
+test("adaptive rendering bounds pixel count and reacts to moderate sustained load",async()=>{
+  const {renderScale,AdaptiveQuality}=await import("../../src/web/particles.mjs");
+  const scale=renderScale(3840,2160,2);
+  assert.ok(Math.abs(3840*2160*scale*scale-2000000)<1e-8);
+  assert.equal(renderScale(800,600,1),1);
+  const q=new AdaptiveQuality(1400);
+  for(let i=0;i<42;i++)q.observe(24,1400);
+  assert.ok(q.count<1400);
+  assert.ok(Math.abs(q.fps-1000/24)<1e-9);
+  q.resetWindow();assert.equal(q.fps,null);
+});

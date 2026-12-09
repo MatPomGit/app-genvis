@@ -1,0 +1,100 @@
+import {fuseSources,loadVisionTracker} from "./vision.mjs";
+import {installVisionFetchGuard} from "./hands.mjs";
+
+/** Drop frames while busy; render never awaits a detector or an ImageBitmap. */
+export class WorkerVisionTracker{
+  constructor(worker,models,capture=video=>createImageBitmap(video)){
+    this.worker=worker;this.capture=capture;this.models=models;this.tasks=[];
+    this.executionMode="worker";this.closed=false;this.failed=false;this.pending=null;
+    this.serial=0;this.completed=0;this.diagnosticsEnabled=true;this.epoch=0;
+    worker.onmessage=({data})=>{
+      if(this.closed)return;
+      if(data.type==="fatal"){this.failed=true;return;}
+      if(data.type!=="result"||data.id!==this.pending?.id)return;
+      this.pending=null;this.completed++;
+      this.tasks=data.tasks.map(t=>({...t,landmarks:this.diagnosticsEnabled&&data.epoch===this.epoch?t.landmarks:[]}));
+    };
+    worker.onerror=()=>{this.failed=true;};
+    worker.onmessageerror=()=>{this.failed=true;};
+  }
+  get degraded(){return (this.completed?this.tasks.filter(t=>t.active):this.models).length<3;}
+  get sampledModels(){return this.tasks.filter(t=>t.active&&Number.isFinite(t.at)).length;}
+  get backend(){
+    const models=this.completed?this.tasks.filter(t=>t.active):this.models;
+    const labels=new Set(models.map(t=>t.delegate));
+    return labels.size>1?"GPU/CPU":labels.has("GPU")?"GPU":"CPU";
+  }
+  detectSources(video,now,effect){
+    if(this.closed||this.failed)throw Error("Vision worker unavailable");
+    if(this.pending&&now-this.pending.now>3000)throw Error("Vision worker timed out");
+    if(!this.pending){
+      const job={id:++this.serial,now,epoch:this.epoch,diagnostics:this.diagnosticsEnabled};
+      this.pending=job;
+      Promise.resolve().then(()=>this.closed?null:this.capture(video)).then(bitmap=>{
+        if(!bitmap){if(this.pending===job)this.pending=null;return;}
+        if(this.closed||this.pending!==job){bitmap.close();return;}
+        try{this.worker.postMessage({type:"frame",...job,bitmap},[bitmap]);}
+        catch{bitmap.close();this.failed=true;}
+      }).catch(()=>{if(this.pending===job)this.pending=null;});
+    }
+    return this.sources(now,effect);
+  }
+  sources(now,effect){
+    const groups={};
+    for(const t of this.tasks)if(t.active&&now>=t.at&&now-t.at<=350){
+      groups[t.kind]=t.points;
+      if(t.kind==="pose")groups.silhouette=t.silhouette;
+    }
+    return fuseSources(groups,effect);
+  }
+  diagnostics(now){
+    const groups={};
+    if(this.diagnosticsEnabled)for(const t of this.tasks)if(t.active&&now>=t.at&&now-t.at<=350)groups[t.kind]=t.landmarks;
+    return groups;
+  }
+  setDiagnostics(enabled){
+    enabled=!!enabled;
+    if(enabled===this.diagnosticsEnabled)return;
+    this.diagnosticsEnabled=enabled;this.epoch++;
+    for(const t of this.tasks)t.landmarks=[];
+  }
+  close(){
+    if(this.closed)return;
+    this.closed=true;this.pending=null;this.tasks=[];this.models=[];
+    this.worker.terminate();
+  }
+}
+
+export async function loadWorkerVisionTracker(cancelled=()=>false,{preferGPU=true,createWorker=()=>new Worker(new URL("./vision-worker.js",import.meta.url))}={}){
+  if(cancelled())return null;
+  const worker=createWorker();
+  try{
+    const models=await new Promise((resolve,reject)=>{
+      const finish=(fn,value)=>{clearTimeout(timeout);clearInterval(poll);fn(value);};
+      const timeout=setTimeout(()=>finish(reject,Error("Vision worker initialization timeout")),15000);
+      const poll=setInterval(()=>{if(cancelled())finish(resolve,null);},100);
+      worker.onerror=()=>finish(reject,Error("Vision worker initialization failed"));
+      worker.onmessageerror=()=>finish(reject,Error("Vision worker message failed"));
+      worker.onmessage=({data})=>{
+        if(data.type==="ready")finish(resolve,data.models);
+        else if(data.type==="fatal")finish(reject,Error("Vision worker models unavailable"));
+      };
+      try{worker.postMessage({type:"init",preferGPU});}
+      catch(error){finish(reject,error);}
+    });
+    if(cancelled()||!models){worker.terminate();return null;}
+    return new WorkerVisionTracker(worker,models);
+  }catch(error){worker.terminate();throw error;}
+}
+
+export async function loadPreferredTracker(cancelled=()=>false){
+  installVisionFetchGuard();
+  if(typeof Worker==="function"&&typeof createImageBitmap==="function"){
+    try{return await loadWorkerVisionTracker(cancelled);}
+    catch{/* Older browsers can use the existing bounded CPU path. */}
+  }
+  if(cancelled())return null;
+  const tracker=await loadVisionTracker(cancelled);
+  if(tracker){tracker.executionMode="main";tracker.backend="CPU";}
+  return tracker;
+}

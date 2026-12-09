@@ -126,7 +126,7 @@ export class ParticleEngine {
 /** Local frame-time feedback, no logging or network. Target is a user-selected ceiling. */
 export class AdaptiveQuality {
   constructor(target){this.setTarget(target);}
-  resetWindow(){this.elapsed=0;this.frames=0;this.fastWindows=0;}
+  resetWindow(){this.elapsed=0;this.frames=0;this.fastWindows=0;this.fps=null;}
   setTarget(target){this.count=target;this.resetWindow();}
   observe(ms,target){
     if(!Number.isFinite(ms)||ms<=0)return this.count;
@@ -135,9 +135,10 @@ export class AdaptiveQuality {
     this.elapsed+=ms;this.frames++;
     if(this.elapsed<1000)return this.count;
     const mean=this.elapsed/this.frames;
+    this.fps=1000/mean;
     this.elapsed=0;this.frames=0;
     const floor=Math.min(200,target);
-    if(mean>28){
+    if(mean>22){
       this.fastWindows=0;
       this.count=Math.max(floor,Math.floor(this.count*0.8/50)*50);
     }else if(mean<19){
@@ -148,4 +149,10 @@ export class AdaptiveQuality {
     }else this.fastWindows=0;
     return this.count;
   }
+}
+
+/** Bound pixel fill/composition cost independently of CSS geometry. */
+export function renderScale(width,height,dpr=1){
+  const pixels=Math.max(1,width)*Math.max(1,height);
+  return Math.min(2,Math.max(0.1,Number.isFinite(dpr)?dpr:1),Math.sqrt(2000000/pixels));
 }

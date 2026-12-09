@@ -54,6 +54,8 @@ frame.addEventListener('load',()=>{
   check(pause.getAttribute('aria-pressed')==='true','pause');
   check(d.getElementById('camera').getAttribute('aria-pressed')==='false','camera initially off');
   check(d.getElementById('webcam').hidden,'preview initially hidden');
+  check(d.getElementById('trackingOverlay').hidden&&d.getElementById('trackingInfo').hidden,'no fake detection before camera');
+  check(d.getElementById('diagnostics').disabled&&d.getElementById('diagnostics').getAttribute('aria-pressed')==='true','diagnostics defaults');
   const select=d.getElementById('effect');
   const advanced=d.getElementById('advanced');
   check(select.options.length===5&&select.value==='auto','automatic effect by default');

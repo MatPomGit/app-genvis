@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+- 2026-12-09: inferencja MediaPipe w dedykowanym workerze z jedną klatką w locie, automatyczny GPU po próbnej inferencji i fallback CPU. Kamera podejmuje jedną próbę autostartu z natywną zgodą; tryb kursora i reduced motion pomijają autostart.
+
+- 2026-12-09: adaptacyjna kadencja inferencji, cache warstwy śledzenia, jednokrotne grupowanie cząsteczek, ograniczenie liczby pikseli Canvas oraz widoczny FPS i liczba cząsteczek.
+
+- 2026-12-09: opcjonalna, domyślnie aktywna po starcie kamery warstwa diagnostyczna landmarków i rzeczywistych punktów siły, z komunikatem braku detekcji.
+
 - 2026-12-09: domyślny run.sh uruchamia właściwy frontend GenVis zamiast przykładowego CLI. Lokalny cache przypiętych modeli, serwer loopback, automatyczne otwarcie przeglądarki i tryb bez kamery.
 
 - 2026-12-09: E4.0 dodaje wąski guard fetch dla telemetrii MediaPipe, niezależny od CSP, regresję w Node i Chromium oraz opcjonalny test długiej sesji. Zasoby vendor bez zmian.

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>GenVis Studio</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.mjs"></script>
@@ -12,8 +12,10 @@
   <main>
     <section id="stage" aria-label="Grafika generatywna">
       <canvas id="canvas" tabindex="0" aria-label="Pole cząsteczek. Przesuwaj kursor lub użyj klawiszy strzałek."></canvas>
+      <canvas id="trackingOverlay" hidden aria-hidden="true"></canvas>
       <video id="webcam" muted playsinline hidden aria-label="Lustrzany podgląd kamery"></video>
-      <header><span>GenVis Studio</span><span id="status" role="status">Tryb kursora</span><button id="camera" aria-pressed="false">Włącz kamerę</button></header>
+      <header><span>GenVis Studio</span><span id="status" role="status">Tryb kursora</span><span id="perfInfo" aria-hidden="true"></span><button id="camera" aria-pressed="false">Włącz kamerę</button><button id="diagnostics" aria-pressed="true" disabled>Śledzenie</button></header>
+      <div id="trackingInfo" hidden role="status"></div>
     </section>
     <aside aria-label="Ustawienia efektu">
       <h1>Particle Field</h1>
@@ -44,7 +46,7 @@
       </details>
       <div class="buttons"><button id="pause" aria-pressed="false">Pauza</button><button id="reset">Reset</button></div>
       <button id="fullscreen">Pełny ekran</button>
-      <p class="note">Kamera: lokalna analiza ruchu, sylwetki, dłoni, głowy i położenia oczu automatycznie steruje grafiką. Bez identyfikacji i zapisu obrazu. Po zatrzymaniu kamery, pauzie lub ukryciu karty analiza się kończy. Można korzystać z kursora.</p>
+      <p class="note">Kamera uruchamia się automatycznie po zgodzie przeglądarki; możesz ją wyłączyć. Lokalna analiza ruchu, sylwetki, dłoni, głowy i położenia oczu automatycznie steruje grafiką. Bez identyfikacji i zapisu obrazu. Po włączeniu kamery warstwa Śledzenie pokazuje dłonie (turkus), twarz i tęczówki (żółty), ciało (fiolet) i rzeczywiste punkty siły (białe celowniki). Tęczówki oznaczają pozycję w obrazie, nie kierunek spojrzenia na ekranie. Po zatrzymaniu kamery, pauzie lub ukryciu karty analiza się kończy. Można korzystać z kursora.</p>
     </aside>
   </main>
 </body>

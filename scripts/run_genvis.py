@@ -48,6 +48,8 @@ class LocalHandler(http.server.SimpleHTTPRequestHandler):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "camera=(self), microphone=()")
+        if self.path.split("?", 1)[0].endswith("/vision-worker.js"):
+            self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; worker-src 'none'")
         super().end_headers()
 
     def guess_type(self, path):
@@ -72,7 +74,7 @@ def main(argv=None):
     try:
         directory = ROOT / "src/web" if args.cursor_only else local_candidate()
         with make_server(directory, args.port) as server:
-            url = f"http://127.0.0.1:{server.server_port}/"
+            url = f"http://127.0.0.1:{server.server_port}/" + ("?camera=off" if args.cursor_only else "")
             print(f"GenVis Studio: {url}\nStop: Ctrl+C", flush=True)
             if args.cursor_only:
                 print("Cursor-only mode; models are not installed.", flush=True)

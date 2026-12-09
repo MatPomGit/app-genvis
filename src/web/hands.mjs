@@ -28,7 +28,7 @@ export function guardVisionFetch(nativeFetch,base){
   };
 }
 let fetchGuardInstalled=false;
-function installVisionFetchGuard(){
+export function installVisionFetchGuard(){
   if(fetchGuardInstalled)return;
   globalThis.fetch=guardVisionFetch(globalThis.fetch,globalThis.location.href);
   fetchGuardInstalled=true;
@@ -48,17 +48,24 @@ export async function loadHandLandmarker(){
     minHandPresenceConfidence:0.5,minTrackingConfidence:0.5
   });
 }
+/** Bound synchronous inference work without disabling any model.
+ * Slow calls increase spacing immediately; cheap calls recover gradually.
+ */
+export function inferenceInterval(previous,cost){
+  const elapsed=Number.isFinite(cost)?Math.max(0,cost):0;
+  return Math.min(100,Math.max(50,elapsed*3,previous*0.9));
+}
 export class CameraController{
-  constructor({video,requestStream,createDetector=loadHandLandmarker,onState=()=>{}}){
-    Object.assign(this,{video,requestStream,createDetector,onState});
+  constructor({video,requestStream,createDetector=loadHandLandmarker,onState=()=>{},clock=()=>performance.now()}){
+    Object.assign(this,{video,requestStream,createDetector,onState,clock});
     this.initializing=Promise.resolve();this.generation=0;this.state="idle";this.stream=null;this.detector=null;
-    this.hands=[];this.lastFrame=-1;this.lastInference=-Infinity;
+    this.hands=[];this.lastFrame=-1;this.lastInference=-Infinity;this.inferenceInterval=50;
   }
   setState(state,message=""){this.state=state;this.onState(state,message);}
   release(){
     const stream=this.stream,detector=this.detector;
     this.stream=null;this.detector=null;this.hands=[];
-    this.lastFrame=-1;this.lastInference=-Infinity;this.activeMessage=null;
+    this.lastFrame=-1;this.lastInference=-Infinity;this.activeMessage=null;this.inferenceInterval=50;
     if(stream)for(const track of stream.getTracks())track.stop();
     this.video.pause();this.video.srcObject=null;
     try{detector?.close();}catch{/* camera already released */}
@@ -98,14 +105,20 @@ export class CameraController{
       this.setState("error",denied?"Brak zgody na kamerę · tryb kursora":"Kamera niedostępna · tryb kursora");
     }
   }
+  diagnostics(now){
+    if(this.state!=="active"||!Number.isFinite(now)||now<this.lastInference||now-this.lastInference>250)return {};
+    return this.detector?.diagnostics?.(now)??{};
+  }
   sample(now,width,height,effect="attraction"){
     if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
     if(now-this.lastInference>250)this.hands=[];
-    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?1000/30:1000/20)){
+    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
       this.lastFrame=this.video.currentTime;
       try{
         if(this.detector.detectSources){
+          const started=this.clock();
           this.hands=this.detector.detectSources(this.video,now,effect);
+          this.inferenceInterval=this.detector.executionMode==="worker"?50:inferenceInterval(this.inferenceInterval,this.clock()-started);
           const message=this.detector.degraded?"Kamera aktywna · tryb ograniczony":"Kamera aktywna";
           if(this.activeMessage!==message){this.activeMessage=message;this.setState("active",message);}
         }else{

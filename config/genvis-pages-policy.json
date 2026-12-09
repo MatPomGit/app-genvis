@@ -1,11 +1,14 @@
 {
   "schema_version": 1,
   "source_files": [
+    "diagnostics.mjs",
     "hands.mjs",
     "index.html",
     "main.mjs",
     "particles.mjs",
     "style.css",
+    "vision-client.mjs",
+    "vision-worker.js",
     "vision.mjs"
   ],
   "root_legal_files": [

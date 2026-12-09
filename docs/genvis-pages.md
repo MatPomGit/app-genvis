@@ -25,3 +25,5 @@ Kandydat zawiera wyłącznie jawnie wymienione pliki frontendowe, LICENSE/NOTICE
 Workflow używa wyłącznie GitHub-hosted CI, uploaduje tylko build/genvis-pages (retencja 1 dzień) i ma osobny job wdrożeniowy. Publikacja po merge nie jest automatyczna. Samo przygotowanie workflow nie oznacza zatwierdzenia wyjątku od polityki szablonu. Operator musi zatwierdzić dokładny SHA dopiero po przejściu wszystkich bramek. Status administracyjny i ręczny dispatch pozostają NOT_RUN.
 
 Raporty build odzwierciedlają deklarację flagi w przypiętej konfiguracji; nie nadają autoryzacji. Testy wymuszają typ bool i zgodność obu flag, a preflight odrzuca false, brak zgody i niespójny SHA. Bieżące wartości pozostają false; przyszła zmiana wymaga oddzielnej, udokumentowanej decyzji.
+
+Worker jest na ścisłej allowliście. CSP dokumentu zezwala wyłącznie na worker same-origin; lokalny serwer dodaje CSP do odpowiedzi worker.js, natomiast Pages nie gwarantuje własnych nagłówków. Przed publikacją osobno sprawdzić pełny egress workera i fallback, bez uznawania dokumentowego Resource Timing za kompletny dowód.

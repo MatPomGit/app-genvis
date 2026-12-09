@@ -5,7 +5,7 @@
 ## Przepływ docelowy
 
 ```text
-Kamera (getUserMedia) -> Hand / Face / Pose -> automatyczna fuzja
+Kamera (getUserMedia) -> Worker Hand / Face / Pose -> automatyczna fuzja
                                               |
 Kursor (fallback) ----------------------------+
                                               v
@@ -14,7 +14,7 @@ Kursor (fallback) ----------------------------+
                                   automatyczny efekt / parametry UI
 ```
 
-Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie jedna inferencja na nową klatkę i 30 wywołań łącznie na sekundę. Minimalne odstępy poszczególnych modeli: Hand 50 ms, Face 100 ms, Pose 125 ms; kolejka round robin. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Próbki modelu wygasają po 350 ms, a nieaktualna klatka kamery po 250 ms. Automatyczna fuzja dobiera wagi do efektu i dostępnych punktów, ogranicza sumę wag do 4, usuwa redundantny punkt głowy z pozy; awaria modelu odłącza go bez zatrzymywania pozostałych. Po utracie wszystkich źródeł działa kursor albo autonomiczne pole. Pauza zatrzymuje kamerę; ponowne włączenie kamery wymaga działania użytkownika. Podgląd lustrzany bez markerów. Domyślna selekcja Auto wybiera cztery istniejące efekty w cyklu po 20 s czasu symulacji; ta sama decyzja trafia do fuzji i silnika. Pauza zatrzymuje zegar, reset rozpoczyna cykl od nowa. Ręczne nadpisanie dostępne w zwiniętych ustawieniach zaawansowanych; brak utrwalania wyboru.
+Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie jedna inferencja na nową klatkę i 20 wysłanych zadań łącznie na sekundę. Minimalne odstępy poszczególnych modeli: Hand 50 ms, Face 100 ms, Pose 125 ms; kolejka round robin. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Preferowany dedykowany classic Web Worker przetwarza jedną klatkę ImageBitmap w locie, odrzucając nadmiarowe; główny wątek wykorzystuje ostatnie aktualne wyniki. GPU jest testowane per model przy inicjalizacji i w razie błędu zastępowane CPU. Gdy worker jest niedostępny, istnieje synchroniczny fallback CPU z adaptacyjną kadencją. Błąd wykonania workera kończy sesję kamery. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Próbki modelu wygasają po 350 ms, a nieaktualna klatka kamery po 250 ms. Automatyczna fuzja dobiera wagi do efektu i dostępnych punktów, ogranicza sumę wag do 4, usuwa redundantny punkt głowy z pozy; awaria modelu odłącza go bez zatrzymywania pozostałych. Po utracie wszystkich źródeł działa kursor albo autonomiczne pole. Jedna automatyczna próba uruchomienia kamery przy wejściu na widoczną stronę wymaga zgody przeglądarki; preferencja reduced motion lub jawny tryb kursora pomija autostart. Pauza, ręczne zatrzymanie i ukrycie karty zwalniają kamerę i workera. Ponowny start wymaga działania użytkownika. Warstwa diagnostyczna pokazuje landmarki i faktyczne źródła sił. Domyślna selekcja Auto wybiera cztery istniejące efekty w cyklu po 20 s czasu symulacji; ta sama decyzja trafia do fuzji i silnika. Pauza zatrzymuje zegar, reset rozpoczyna cykl od nowa. Ręczne nadpisanie dostępne w zwiniętych ustawieniach zaawansowanych; brak utrwalania wyboru.
 
 ## Moduły istniejące
 
@@ -25,6 +25,8 @@ Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymaln
 | src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
 | src/web/hands.mjs | Cykl życia kamery, wspólny loader, dwie dłonie, pinch |
 | src/web/vision.mjs | Face, Pose, głowa, obie tęczówki, zgrubne centroidy maski; automatyczna fuzja |
+| src/web/vision-client.mjs, vision-worker.js | Ograniczony transport bitmap, inferencja poza renderem, wybór GPU/CPU, lokalna granica sieciowa |
+| src/web/diagnostics.mjs | Geometria i cache warstwy śledzenia |
 | scripts/prepare_genvis.py | Build testowy zasobów i raport hashy |
 | scripts/prepare_genvis_pages.py | Lokalny kandydat Pages, allowlista i weryfikacja integralności |
 
@@ -38,7 +40,7 @@ Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymaln
 | rendering/ | Canvas 2D, smugi, skalowanie DPR, adaptacyjna jakość |
 | ui/ | Wybór efektów, suwaki, status, pełny ekran, reset |
 
-Jedna implementacja fizyki obsługuje wszystkie efekty. Brak backendu, bazy danych, edytora węzłowego i frameworka UI w MVP. WebGL oraz Worker wyłącznie na podstawie profilowania.
+Jedna implementacja fizyki obsługuje wszystkie efekty. Brak backendu, bazy danych, edytora węzłowego i frameworka UI w MVP. Worker i opcjonalny GPU delegate odpowiadają na zaobserwowane klatkowanie; pomiar sprzętowy pozostaje wymagany.
 
 ## Granice
 
