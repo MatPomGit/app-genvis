@@ -28,7 +28,7 @@ class WebPrototypeTests(unittest.TestCase):
     def test_particle_core(self):
         node = self.require_tool("Node", ["node"])
         result = subprocess.run(
-            [node, "--test", str(ROOT / "tests/web/particles.test.mjs")],
+            [node, "--test", *map(str, sorted((ROOT / "tests/web").glob("*.test.mjs")))],
             text=True, capture_output=True, timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -51,6 +51,8 @@ frame.addEventListener('load',()=>{
   check(canvas.width>1&&canvas.height>1,'canvas not initialised');
   if(pause.getAttribute('aria-pressed')!=='true')pause.click();
   check(pause.getAttribute('aria-pressed')==='true','pause');
+  check(d.getElementById('camera').getAttribute('aria-pressed')==='false','camera initially off');
+  check(d.getElementById('webcam').hidden,'preview initially hidden');
   const select=d.getElementById('effect');
   check(select.options.length===4,'effects');
   for(const option of select.options){select.value=option.value;select.dispatchEvent(new w.Event('change'))}

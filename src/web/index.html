@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; img-src 'self'; media-src 'self' blob:; worker-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <title>GenVis Studio</title>
   <link rel="stylesheet" href="./style.css">
   <script type="module" src="./main.mjs"></script>
@@ -12,7 +12,8 @@
   <main>
     <section id="stage" aria-label="Grafika generatywna">
       <canvas id="canvas" tabindex="0" aria-label="Pole cząsteczek. Przesuwaj kursor lub użyj klawiszy strzałek."></canvas>
-      <header><span>GenVis Studio</span><span id="status" role="status">Tryb kursora</span></header>
+      <video id="webcam" muted playsinline hidden aria-label="Lustrzany podgląd kamery"></video>
+      <header><span>GenVis Studio</span><span id="status" role="status">Tryb kursora</span><button id="camera" aria-pressed="false">Włącz kamerę</button></header>
     </section>
     <aside aria-label="Ustawienia efektu">
       <h1>Particle Field</h1>
@@ -36,7 +37,8 @@
       <select id="palette"><option value="aurora">Aurora</option><option value="ember">Ember</option><option value="ocean">Ocean</option></select>
       <div class="buttons"><button id="pause" aria-pressed="false">Pauza</button><button id="reset">Reset</button></div>
       <button id="fullscreen">Pełny ekran</button>
-      <p class="note">Prototyp lokalny. Sterowanie kamerą i MediaPipe są planowane w następnym etapie.</p>
+      <label class="preview"><input id="preview" type="checkbox" disabled> Pokaż podgląd kamery</label>
+      <p class="note">Kamera wymaga zgody. Ruch dłoni steruje polem, zbliżenie kciuka do palca wskazującego zwiększa siłę. Po utracie dłoni działa kursor. Model lokalny; kamera zatrzymuje się po ukryciu karty.</p>
     </aside>
   </main>
 </body>

@@ -23,7 +23,8 @@ export function fieldForce(effect, x, y, sources, time, strength) {
     const dx = source.x - x, dy = source.y - y;
     const r = Math.hypot(dx, dy);
     if (r < 0.001) continue;
-    const k = strength * 500 / (1 + r / 160);
+    const weight = clamp(finite(source.weight,1),0,2);
+    const k = strength * weight * 500 / (1 + r / 160);
     const fx = dx / r * k, fy = dy / r * k;
     switch (effect) {
       case "repulsion": ax -= fx; ay -= fy; break;
