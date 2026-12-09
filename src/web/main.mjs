@@ -1,5 +1,5 @@
 import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale} from "./particles.mjs";
-import {CameraController} from "./hands.mjs";
+import {CameraController,shouldAutoStartCamera} from "./hands.mjs";
 import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
 
@@ -183,4 +183,4 @@ resize();
 syncAnimation();
 // One automatic attempt on opening a visible page. Browser consent is mandatory;
 // refusal, pause or manual stop never triggers another automatic request.
-if(!paused&&!document.hidden&&new URLSearchParams(location.search).get("camera")!=="off")startCamera();
+if(shouldAutoStartCamera({paused,hidden:document.hidden,search:location.search}))startCamera();

@@ -26,4 +26,4 @@ Workflow używa wyłącznie GitHub-hosted CI, uploaduje tylko build/genvis-pages
 
 Raporty build odzwierciedlają deklarację flagi w przypiętej konfiguracji; nie nadają autoryzacji. Testy wymuszają typ bool i zgodność obu flag, a preflight odrzuca false, brak zgody i niespójny SHA. Bieżące wartości pozostają false; przyszła zmiana wymaga oddzielnej, udokumentowanej decyzji.
 
-Worker jest na ścisłej allowliście. CSP dokumentu zezwala wyłącznie na worker same-origin; lokalny serwer dodaje CSP do odpowiedzi worker.js, natomiast Pages nie gwarantuje własnych nagłówków. Przed publikacją osobno sprawdzić pełny egress workera i fallback, bez uznawania dokumentowego Resource Timing za kompletny dowód.
+Worker jest na ścisłej allowliście. Blob bootstrap wskazuje stały lokalny skrypt i dziedziczy CSP dokumentu; negatywny test same-origin redirect wymaga egzekwowania connect-src i script-src w workerze bez niestandardowego nagłówka hostingu. Pełny audyt egress SDK, kompatybilność i rzeczywisty HTTPS wymagają potwierdzenia. Flagi dystrybucji pozostają false.

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handSources,CameraController,guardVisionFetch,inferenceInterval} from "../../src/web/hands.mjs";
+import {handSources,CameraController,guardVisionFetch,inferenceInterval,shouldAutoStartCamera} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
@@ -121,4 +121,21 @@ test("multimodal inference backs off under load, recovers and resets on stop",as
   assert.equal(inferenceInterval(50,1),50);
   assert.equal(inferenceInterval(50,1000),100);
   f.camera.stop();assert.equal(f.camera.inferenceInterval,50);
+});
+
+test("initial camera policy honors opt-out, hidden tab and reduced motion",()=>{
+  assert.equal(shouldAutoStartCamera({paused:false,hidden:false}),true);
+  assert.equal(shouldAutoStartCamera({paused:true,hidden:false}),false);
+  assert.equal(shouldAutoStartCamera({paused:false,hidden:true}),false);
+  assert.equal(shouldAutoStartCamera({paused:false,hidden:false,search:"?camera=off"}),false);
+});
+
+test("worker failure on a frozen video releases camera without new frames",async()=>{
+  const f=fake();let calls=0,failed=false;
+  f.detector.detectSources=()=>{calls++;return [];};
+  f.detector.checkHealth=()=>{if(failed)throw Error("worker unavailable");};
+  await f.camera.start();f.camera.sample(100,100,100);
+  failed=true;assert.deepEqual(f.camera.sample(120,100,100),[]);
+  assert.equal(calls,1);assert.equal(f.camera.state,"idle");
+  assert.equal(f.stopped(),1);assert.equal(f.closed(),1);assert.equal(f.video.srcObject,null);
 });

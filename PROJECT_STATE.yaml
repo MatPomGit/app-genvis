@@ -6,16 +6,17 @@ programme: null
 owner: Mateusz Pomianek
 updated: "2026-12-09"
 lifecycle: scaffold
-evidence_status: not_run
+evidence_status: partial # PR #8 prior HEAD 8cc3350: CI 48425043012 synthetic PASS; watchdog revision requires CI
 device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: verify_worker_inference_camera_autostart_gpu_and_egress
+next_action: verify_worker_health_regression_and_release_gates
 blockers:
   - review_mediapipe_model_wasm_licenses
   - validate_physical_camera_and_performance
   - verify_network_privacy_and_csp
   - verify_third_party_rights_and_release_approval
   - verify_pages_policy_and_administrative_configuration
+  - enforce_required_ci_and_independent_approval_on_main
   - obtain_independent_review_and_explicit_deployment_approval

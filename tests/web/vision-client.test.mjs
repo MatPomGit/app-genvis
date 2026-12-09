@@ -44,3 +44,39 @@ test("worker startup success, failure and cancellation terminate correctly",asyn
   assert.equal(terminated,2);
   assert.equal(await loadWorkerVisionTracker(()=>true,{createWorker:()=>{throw Error("not called")}}),null);
 });
+
+test("three consecutive capture failures clear observations and stop retrying",async()=>{
+  const f=fake(),tracker=f.tracker;
+  tracker.capture=async()=>{throw Error("capture failed");};
+  for(let i=0;i<3;i++){tracker.detectSources({},i*50,"flow");await turn();}
+  assert.equal(tracker.failed,true);assert.deepEqual(tracker.tasks,[]);
+  assert.throws(()=>tracker.detectSources({},200,"flow"),/unavailable/);tracker.close();
+});
+test("delta observations preserve unchanged references; recovery resets model cache",async()=>{
+  const f=fake(),tracker=f.tracker;
+  const task=(kind,at)=>({kind,active:true,at,points:[],landmarks:[[{}]],delegate:"GPU"});
+  async function send(now,tasks,reset=false){
+    tracker.detectSources({},now,"flow");await turn();
+    const id=f.messages.at(-1).data.id;
+    f.worker.onmessage({data:{type:"result",id,epoch:0,tasks,reset}});
+  }
+  await send(0,[task("hand",0),task("face",0)]);
+  const face=tracker.diagnostics(0).face;
+  await send(50,[task("hand",50)]);
+  assert.equal(tracker.diagnostics(50).face,face);
+  tracker.detectSources({},100,"flow");await turn();
+  const id=f.messages.at(-1).data.id;
+  f.worker.onmessage({data:{type:"recovering",id}});
+  assert.equal(tracker.pending.timeout,15000);assert.deepEqual(tracker.tasks,[]);
+  f.worker.onmessage({data:{type:"result",id,epoch:0,reset:true,tasks:[{...task("hand",150),delegate:"CPU"}]}});
+  assert.equal(tracker.backend,"CPU");assert.equal(tracker.tasks.length,1);tracker.close();
+});
+
+test("health check detects fatal messages and timeouts without a new capture",async()=>{
+  const f=fake();f.tracker.detectSources({},0,"flow");await turn();
+  assert.doesNotThrow(()=>f.tracker.checkHealth(3000));
+  assert.throws(()=>f.tracker.checkHealth(3001),/timed out/);
+  f.worker.onmessage({data:{type:"fatal"}});
+  assert.throws(()=>f.tracker.checkHealth(1),/unavailable/);
+  assert.equal(f.messages.length,1);f.tracker.close();
+});

@@ -60,4 +60,4 @@ Dowód po stabilizacji: CI 48418719217 na HEAD 79065f3befdccb28b1a484d5cdf8c11d0
 
 Overlay: testy Node geometrii, rzeczywistych markerów siły, TTL, utraty detekcji i wyłączenia; smoke Chromium sprawdza widoczność i pauzę. Syntetyczne fixture nie potwierdzają detekcji fizycznej osoby.
 
-Regresje: cache overlay, kadencja, limit pikseli, jeden bitmap w locie, TTL, zamykanie, GPU/CPU; Chromium wymaga autostartu i inferencji 3 modeli w workerze. GPU i kamera NOT_RUN.
+Regresje: capture, delta, CPU recovery, autostart, CSP workera i redirect. Opcjonalne dodatnie fixture przechodzą worker/fuzję/rysowanie. CI pending.

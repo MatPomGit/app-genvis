@@ -45,12 +45,44 @@ class MediaPipeAssetTests(unittest.TestCase):
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
 import {CameraController} from './hands.mjs';
+import {loadWorkerVisionTracker} from './vision-client.mjs';
+import {drawDiagnostics} from './diagnostics.mjs';
 try {
   if(!window.isSecureContext)throw Error("secure context required");
   const response=await fetch("./");
   if(!response.ok||!(await response.text()).includes("GenVis Studio"))throw Error("project root index missing");
   const wasm=await fetch("./vendor/wasm/vision_wasm_internal.wasm");
   if(!wasm.ok||!wasm.headers.get("content-type").includes("application/wasm"))throw Error("WASM MIME");
+  // Native CSP test inside a blob worker, independent of production JS guards.
+  const redirect=new URL('./__redirect',location.href).href;
+  const probeCode=`
+    const violations=[];
+    self.addEventListener('securitypolicyviolation',e=>violations.push(e.effectiveDirective));
+    (async()=>{
+      let fetchBlocked=false,xhrBlocked=false,scriptBlocked=false;
+      try{await fetch('https://genvis-test.invalid/direct');}catch{fetchBlocked=true;}
+      xhrBlocked=await new Promise(resolve=>{
+        const x=new XMLHttpRequest();x.open('GET',${JSON.stringify(redirect)});
+        x.onload=()=>resolve(false);x.onerror=()=>resolve(true);x.send();
+      });
+      try{importScripts(${JSON.stringify(redirect)});}catch{scriptBlocked=true;}
+      await new Promise(r=>setTimeout(r,200));
+      postMessage({fetchBlocked,xhrBlocked,scriptBlocked,violations});
+    })().catch(()=>postMessage({error:true}));
+  `;
+  const probeURL=URL.createObjectURL(new Blob([probeCode],{type:'text/javascript'}));
+  const probeWorker=new Worker(probeURL);URL.revokeObjectURL(probeURL);
+  let workerCsp;
+  try{
+    workerCsp=await new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('worker CSP probe timeout')),5000);
+      probeWorker.onmessage=e=>{clearTimeout(timer);resolve(e.data);};
+      probeWorker.onerror=()=>{clearTimeout(timer);reject(Error('worker CSP probe error'));};
+    });
+    if(!workerCsp.fetchBlocked||!workerCsp.xhrBlocked||!workerCsp.scriptBlocked||
+      workerCsp.violations.filter(v=>v==='connect-src').length<2||
+      !workerCsp.violations.some(v=>v.startsWith('script-src')))throw Error('worker CSP not enforced '+JSON.stringify(workerCsp));
+  }finally{probeWorker.terminate();}
   const detector=await loadVisionTracker();
   if(detector.tasks.length!==3)throw Error('not all three models loaded');
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
@@ -102,6 +134,38 @@ try {
       }
     }
   } finally {detector.close();}
+  // Positive controls traverse the production worker and actual drawing function.
+  let workerPositive='NOT_RUN';
+  if(document.body.dataset.positive==='1'){
+    const tracker=await loadWorkerVisionTracker(()=>false,{preferGPU:false});
+    const frame=document.createElement('canvas');frame.width=320;frame.height=240;
+    const overlay=document.createElement('canvas');overlay.width=320;overlay.height=240;
+    const ctx=overlay.getContext('2d');
+    try{
+      for(const kind of ['hand','face','pose']){
+        const image=new Image();image.src='./positive-'+kind+'.jpg';await image.decode();
+        const ratio=Math.min(1,640/Math.max(image.width,image.height));
+        frame.width=Math.max(1,Math.round(image.width*ratio));frame.height=Math.max(1,Math.round(image.height*ratio));
+        frame.getContext('2d').drawImage(image,0,0,frame.width,frame.height);
+        const start=performance.now();let found=false;
+        while(performance.now()-start<6000){
+          const now=performance.now();
+          tracker.detectSources(frame,now,'flow');
+          await new Promise(r=>setTimeout(r,80));
+          const sample=performance.now(),groups=tracker.diagnostics(sample),sources=tracker.sources(sample,'flow');
+          const observed=tracker.tasks.find(t=>t.kind===kind&&t.at>=start&&t.active);
+          if(observed?.points.length&&groups[kind]?.length&&sources.length){
+            drawDiagnostics(ctx,320,240,groups,sources.map(p=>({...p,x:p.x*320,y:p.y*240})));
+            found=ctx.getImageData(0,0,320,240).data.some((v,i)=>i%4===3&&v>0);
+            if(found)break;
+          }
+        }
+        if(!found)throw Error('worker positive overlay failed: '+kind);
+      }
+      if(tracker.sources(performance.now()+351,'flow').length)throw Error('worker stale sources');
+      workerPositive='PASS';
+    }finally{tracker.close();}
+  }
   // Real browser MediaStream with Chromium's synthetic capture device.
   const video=document.createElement('video');video.muted=true;video.playsInline=true;
   document.body.append(video);
@@ -203,7 +267,7 @@ try {
   assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
   const sorted=[...frames].sort((a,b)=>a-b);
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
-  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS'};
+  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS',worker_csp:'PASS',worker_positive:workerPositive};
   pause.click();await stopped(active);
   assert(overlay.hidden&&info.hidden&&toggle.disabled,'diagnostics cleared on pause');
   active=await start();
@@ -250,6 +314,14 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                 def __init__(self,*args,**kwargs):
                     super().__init__(*args,directory=tmp,**kwargs)
 
+                def do_GET(self):
+                    if urlsplit(self.path).path.endswith("/__redirect"):
+                        self.send_response(302)
+                        self.send_header("Location","https://genvis-test.invalid/redirected")
+                        self.end_headers()
+                        return
+                    super().do_GET()
+
                 def do_POST(self):
                     if urlsplit(self.path).path!="/__genvis_result":
                         self.send_error(404)
@@ -293,6 +365,8 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     metrics=json.loads(report["metrics"])
                     self.assertGreater(metrics["observed_raf_fps"],0)
                     self.assertEqual(metrics["worker_inference"],"PASS")
+                    self.assertEqual(metrics["worker_csp"],"PASS")
+                    self.assertEqual(metrics["worker_positive"],"PASS" if fixtures else "NOT_RUN")
                     self.assertEqual(metrics["automatic_camera"],"PASS")
                     self.assertEqual(metrics["telemetry_fetch_guard"],"PASS")
                     self.assertEqual(metrics["telemetry_csp_violations"],0)

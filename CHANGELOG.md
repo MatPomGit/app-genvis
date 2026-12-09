@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 2026-12-09: kontrola błędu i timeoutu workera również przy zatrzymanym obrazie kamery; awaria zwalnia tracks i przywraca tryb kursora.
+
+- 2026-12-09: E4 po audycie E7: dziedziczone CSP workera i negatywne testy przekierowań, ograniczenie błędów capture, jednorazowe odzyskanie CPU, delta obserwacji, test polityki autostartu i opcjonalne dodatnie kontrole workera.
+
 - 2026-12-09: inferencja MediaPipe w dedykowanym workerze z jedną klatką w locie, automatyczny GPU po próbnej inferencji i fallback CPU. Kamera podejmuje jedną próbę autostartu z natywną zgodą; tryb kursora i reduced motion pomijają autostart.
 
 - 2026-12-09: adaptacyjna kadencja inferencji, cache warstwy śledzenia, jednokrotne grupowanie cząsteczek, ograniczenie liczby pikseli Canvas oraz widoczny FPS i liczba cząsteczek.
