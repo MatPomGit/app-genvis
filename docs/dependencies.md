@@ -33,3 +33,7 @@ Bezpośredni import Python w przeglądarce jest poza zakresem. Sprawdź wspólne
 Przed dystrybucją sprawdzić licencje kodu, modelu, WASM i zasobów oraz kompletność NOTICE. Bez płatnych usług, CDN w runtime ani telemetrii.
 
 E5 przypina dodatkowo SHA-256 każdego pliku vendor/ używanego w lokalnym kandydacie Pages (config/genvis-pages-policy.json), na podstawie logu CI E4 https://github.com/MatPomGit/app-genvis/actions/runs/48400035652. Jest to kontrola integralności, nie potwierdzenie praw do publikacji.
+
+E6: dodatkowe modele Face Landmarker float16/1 i Pose Landmarker Lite float16/1 z oficjalnych wersjonowanych URL w config/mediapipe-assets.json; kandydackie SHA-256 z raportów https://huggingface.co/ipsilondev/mediapipe-face-landmarker i https://huggingface.co/ipsilondev/mediapipe-pose-landmarker. Pobranie w CI musi potwierdzić dokładne hashe. Dokumentacja API: https://developers.google.com/edge/mediapipe/solutions/vision/face_landmarker?tab=Web oraz https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker?tab=Web. Pose Lite udostępnia maskę sylwetki; osobny Image Segmenter nie jest potrzebny w tym zakresie. Licencje i redystrybucja wszystkich trzech modeli pozostają otwarte.
+
+CI 48407621676 (HEAD 02144d80ff91f179093411a4ddcc79ec25cd7c3f) potwierdził hashe wszystkich trzech modeli i lokalną inferencję na pustym Canvas. Test spójności pinów modelu i allowlisty Pages dodano w stabilizacji E4; wynik wymaga nowego CI. Prawa do dystrybucji pozostają otwarte.

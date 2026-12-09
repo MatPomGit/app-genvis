@@ -55,13 +55,28 @@ frame.addEventListener('load',()=>{
   check(d.getElementById('camera').getAttribute('aria-pressed')==='false','camera initially off');
   check(d.getElementById('webcam').hidden,'preview initially hidden');
   const select=d.getElementById('effect');
-  check(select.options.length===4,'effects');
+  const advanced=d.getElementById('advanced');
+  check(select.options.length===5&&select.value==='auto','automatic effect by default');
+  const controls=[...advanced.querySelectorAll('select,input')];
+  check(controls.length===7,'advanced control inventory');
+  const collapsed=()=>!advanced.open&&controls.every(control=>control.getClientRects().length===0);
+  check(collapsed(),'advanced controls hidden');
+  select.focus();
+  check(d.activeElement!==select,'closed selector cannot receive focus');
+  check(d.getElementById('camera').getClientRects().length>0,'camera accessible');
+  advanced.querySelector('summary').click();
+  check(advanced.open&&controls.every(control=>control.getClientRects().length>0),'advanced settings accessible');
+  select.focus();
+  check(d.activeElement===select,'open selector accepts focus');
   for(const option of select.options){select.value=option.value;select.dispatchEvent(new w.Event('change'))}
+  select.value='auto';select.dispatchEvent(new w.Event('change'));
   const count=d.getElementById('count');count.value='200';count.dispatchEvent(new w.Event('input'));
   check(d.getElementById('countValue').value==='200','count');
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
   check(pixels.some((v,i)=>i%4!==3&&v>80),'no visible particles');
+  advanced.querySelector('summary').click();
+  check(collapsed(),'advanced controls hidden again');
   pause.click();check(pause.getAttribute('aria-pressed')==='false','resume');
   document.body.dataset.result='pass';
  }catch(e){document.body.dataset.result='fail';document.body.append(String(e))}

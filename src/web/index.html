@@ -17,9 +17,13 @@
     </section>
     <aside aria-label="Ustawienia efektu">
       <h1>Particle Field</h1>
-      <p>Poruszaj kursorem lub dotknij pola. Strzałki sterują punktem oddziaływania.</p>
+      <p>Animacja samodzielnie zmienia efekty. Poruszaj kursorem lub dotknij pola. Strzałki sterują punktem oddziaływania.</p>
+      <details id="advanced">
+        <summary>Ustawienia zaawansowane</summary>
+        <div class="advanced-controls">
       <label for="effect">Efekt</label>
       <select id="effect">
+        <option value="auto" selected>Automatyczny</option>
         <option value="attraction">Attraction</option>
         <option value="repulsion">Repulsion</option>
         <option value="vortex">Vortex</option>
@@ -35,10 +39,12 @@
       <input id="size" type="range" min="0.5" max="4" step="0.1" value="1.3">
       <label for="palette">Paleta</label>
       <select id="palette"><option value="aurora">Aurora</option><option value="ember">Ember</option><option value="ocean">Ocean</option></select>
+      <label class="preview"><input id="preview" type="checkbox" disabled> Pokaż podgląd kamery</label>
+        </div>
+      </details>
       <div class="buttons"><button id="pause" aria-pressed="false">Pauza</button><button id="reset">Reset</button></div>
       <button id="fullscreen">Pełny ekran</button>
-      <label class="preview"><input id="preview" type="checkbox" disabled> Pokaż podgląd kamery</label>
-      <p class="note">Kamera wymaga zgody. Ruch dłoni steruje polem, zbliżenie kciuka do palca wskazującego zwiększa siłę. Po utracie dłoni działa kursor. Model lokalny; kamera zatrzymuje się po pauzie lub ukryciu karty.</p>
+      <p class="note">Kamera: lokalna analiza ruchu, sylwetki, dłoni, głowy i położenia oczu automatycznie steruje grafiką. Bez identyfikacji i zapisu obrazu. Po zatrzymaniu kamery, pauzie lub ukryciu karty analiza się kończy. Można korzystać z kursora.</p>
     </aside>
   </main>
 </body>

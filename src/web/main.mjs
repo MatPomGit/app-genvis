@@ -1,10 +1,11 @@
-import {ParticleEngine} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
+import {loadVisionTracker} from "./vision.mjs";
 
 const el = id => document.getElementById(id);
 const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
 const stage = el("stage");
-const settings = {effect:"attraction", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
+const settings = {effect:"auto", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
 const palettes = {
   aurora:["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"],
   ember:["#ffdf91","#ffb65c","#fb923c","#f97316","#f43f5e","#fda4af","#fee2e2","#facc15"],
@@ -12,12 +13,13 @@ const palettes = {
 };
 const bg = "#080b14";
 const engine = new ParticleEngine(1,1,settings.count,42);
+const quality = new AdaptiveQuality(settings.count);
 const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
 let width = 1, height = 1;
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
-const camera=new CameraController({video,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
+const camera=new CameraController({video,createDetector:loadVisionTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
   cameraMessage=message||"Tryb kursora";
   cameraButton.textContent=state==="starting"?"Anuluj":state==="active"?"Wyłącz kamerę":"Włącz kamerę";
   cameraButton.setAttribute("aria-pressed",String(state==="active"));
@@ -70,21 +72,22 @@ function tick(now) {
   frame=0;
   if (paused || document.hidden) {last=null;return;}
   const dt=last===null ? 1/60 : Math.min(0.05,Math.max(0,(now-last)/1000));
+  if(last!==null){
+    const count=quality.observe(now-last,settings.count);
+    if(count!==engine.particles.length)engine.setCount(count);
+  }
   last=now;
   const t=engine.time;
-  const hands=camera.sample(now,width,height);
-  if(camera.state==="active"){
-    const message=hands.length?"Kamera · dłonie: "+hands.length:"Kamera aktywna · szukanie dłoni";
-    if(message!==cameraMessage){cameraMessage=message;el("status").textContent=message;}
-  }
-  const sources=hands.length?hands:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
-  engine.step(dt,sources,settings.effect,settings.force);
+  const effect=resolveEffect(settings.effect,t);
+  const tracked=camera.sample(now,width,height,effect);
+  const sources=tracked.length?tracked:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
+  engine.step(dt,sources,effect,settings.force);
   paint(false,dt);
   frame=requestAnimationFrame(tick);
 }
 function syncAnimation() {
   if (frame) cancelAnimationFrame(frame);
-  frame=0;last=null;
+  frame=0;last=null;quality.resetWindow();
   el("pause").textContent=paused?"Wznów":"Pauza";
   el("pause").setAttribute("aria-pressed",String(paused));
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
@@ -114,7 +117,7 @@ for (const name of ["count","force","trail","size"]) {
   el(name).addEventListener("input",()=>{
     settings[name]=Number(el(name).value);
     el(name+"Value").value=el(name).value;
-    if(name==="count") engine.setCount(settings.count);
+    if(name==="count"){quality.setTarget(settings.count);engine.setCount(settings.count);}
     if(paused)paint(true);
   });
 }
@@ -122,7 +125,7 @@ for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
   settings[name]=el(name).value;if(paused)paint(true);
 });
 el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
-el("reset").addEventListener("click",()=>{engine.reset(settings.count);pointer.active=false;paint(true);});
+el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);pointer.active=false;paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{
     if(document.fullscreenElement) await document.exitFullscreen();

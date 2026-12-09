@@ -35,3 +35,13 @@ Dowód E3: https://github.com/MatPomGit/app-genvis/actions/runs/48398859870 (HEA
 ## Kandydat Pages E5
 
 `python scripts/prepare_genvis_pages.py` sprawdza zamknięty zbiór plików i hashe wszystkich zasobów, pomija raport wewnętrzny i tworzy build/genvis-pages. Testy test_genvis_pages.py odrzucają nadmiarowe i zmienione pliki oraz symlinki. CI ładuje gotowy artefakt pod /app-genvis/ na loopback: test_web_prototype.py sprawdza właściwy interfejs, test_web_assets.py sprawdza katalog główny, MIME WASM, secure context, rzeczywisty model i CSP. Loopback jest bezpiecznym kontekstem, nie dowodem działania TLS ani fizycznej kamery. Raport i kandydat pozostają na runnerze; brak uploadu i wdrożenia.
+
+## E6 automatyczna fuzja
+
+Testy Node w tests/web/vision.test.mjs: osobne pozycje obu tęczówek i głowy, filtr widoczności pozy, centroidy maski, wybór wag wg efektu, ograniczenie sumy wag i brak redundantnej głowy, round robin, TTL i awaria modelu. Test realnych zasobów wymaga inicjalizacji wszystkich trzech modeli i wykonania inferencji na pustych klatkach. Brak detekcji na pustej klatce jest kontrolą negatywną, nie dowodem skuteczności detekcji osoby, jakości maski lub dokładności spojrzenia. 
+
+## Domyślny tryb Auto
+
+Test jednostkowy sprawdza granice czasowe, powtarzalność cyklu i ręczne nadpisanie; Chromium sprawdza domyślnie zwinięty panel, ukrycie selektora, dostępność przycisku kamery, rozwinięcie i ponowne zwinięcie. E4.0: CI 48403720676 na adb6ab7 wykazał, że zwinięty details zachowywał prostokąty układu potomków w Chromium. Jawna reguła CSS display:none dla zamkniętego panelu usuwa je z układu. Regresja sprawdza wszystkie siedem kontrolek, brak fokusu zamkniętego selektora, fokus po rozwinięciu i ponowne ukrycie. Test nie jest pomiarem jakości wizualnej przejść.
+
+Stabilizacja E4: testy anulowania i serializacji inicjalizacji, zwalniania częściowego zestawu modeli, aktualizacji wag i TTL między klatkami, regulatora jakości i spójności pinów. Wyniki na nowym SHA wymagają CI. Dodano test rzeczywistego MediaStream z syntetycznym urządzeniem Chromium: aktywacja, inferencja z video, brak audio, stop i ended tracks, symulowana odmowa oraz restart. To nie jest fizyczna kamera ani pełny test UI. Dodatnia detekcja realnym modelem, integracja wszystkich zdarzeń GUI, benchmarki i kamera fizyczna pozostają otwarte.

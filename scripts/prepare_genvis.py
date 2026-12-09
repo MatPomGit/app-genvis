@@ -81,18 +81,21 @@ def prepare():
             for name in sorted(names):
                 if len(PurePosixPath(name).parts)==2 and PurePosixPath(name).name.upper().startswith(("LICENSE","NOTICE")):
                     extract_file(archive,name,vendor/PurePosixPath(name).name)
-        model = vendor / "hand_landmarker.task"
-        with urllib.request.urlopen(PIN["model_url"], timeout=45) as response:
-            if response.geturl()!=PIN["model_url"]:
-                raise ValueError("Unexpected model redirect")
-            with model.open("wb") as stream:
+        models=[{"filename":"hand_landmarker.task","url":PIN["model_url"],"sha256":PIN["model_sha256"]},*PIN.get("additional_models",[])]
+        for spec in models:
+            model=vendor/spec["filename"]
+            if model.parent != vendor or not spec["sha256"]:
+                raise ValueError("Invalid model pin")
+            with urllib.request.urlopen(spec["url"], timeout=45) as response:
+                if response.geturl()!=spec["url"]:
+                    raise ValueError("Unexpected model redirect")
                 data=response.read(32*1024*1024+1)
                 if not 0<len(data)<=32*1024*1024:
                     raise ValueError("Invalid model size")
-                stream.write(data)
-        model_hash=digest(model).hex()
-        if model_hash!=PIN["model_sha256"]:
-            raise ValueError("Model hash mismatch")
+                model.write_bytes(data)
+            if digest(model).hex()!=spec["sha256"]:
+                raise ValueError(f"Model hash mismatch: {spec['filename']}")
+        model_hash=PIN["model_sha256"]
         report={"package":PIN["package"],"version":PIN["version"],"package_integrity":actual,
                 "model_url":PIN["model_url"],"model_sha256":model_hash,
                 "distribution_approved":False,"files":{str(p.relative_to(app)):digest(p).hex()

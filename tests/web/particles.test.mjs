@@ -47,3 +47,32 @@ test("wrap does not generate a line across the screen",()=>{
   assert.equal(e.particles[0].x,e.particles[0].px);
   assert.equal(e.particles[0].y,e.particles[0].py);
 });
+
+// The automatic mode follows simulation time, independent of wall-clock time.
+test("automatic effects cycle deterministically and manual selection overrides", async ()=>{
+  const {resolveEffect,AUTO_EFFECT_SECONDS,EFFECTS}=await import("../../src/web/particles.mjs");
+  const period=AUTO_EFFECT_SECONDS;
+  assert.equal(resolveEffect("auto",0),EFFECTS[0]);
+  assert.equal(resolveEffect("auto",period-0.01),EFFECTS[0]);
+  for(let i=0;i<EFFECTS.length*2;i++){
+    assert.equal(resolveEffect("auto",i*period),EFFECTS[i%EFFECTS.length]);
+  }
+  assert.equal(resolveEffect("vortex",period*10),"vortex");
+  assert.equal(resolveEffect("auto",NaN),EFFECTS[0]);
+  assert.equal(resolveEffect("auto",-5),EFFECTS[0]);
+});
+
+test("adaptive particle quality respects target, floor and recovery hysteresis",async()=>{
+  const {AdaptiveQuality}=await import("../../src/web/particles.mjs");
+  const q=new AdaptiveQuality(1400);
+  for(let i=0;i<30;i++)q.observe(40,1400);
+  assert.ok(q.count<1400);
+  for(let i=0;i<1000;i++)q.observe(40,1400);
+  assert.equal(q.count,200);
+  for(let i=0;i<65;i++)q.observe(16,1400);
+  assert.equal(q.count,200);
+  for(let i=0;i<150;i++)q.observe(16,1400);
+  assert.ok(q.count>200&&q.count<=1400);
+  q.setTarget(100);for(let i=0;i<100;i++)q.observe(40,100);
+  assert.equal(q.count,100);
+});

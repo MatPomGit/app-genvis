@@ -1,6 +1,6 @@
 # ROADMAP
 
-**Plan 1.0.0 | 2026-12-09.** Stan: prototyp kursora i kamery z realną inferencją potwierdzoną w E4; E5 przygotowuje lokalny kandydat Pages. Kryteria fizycznej kamery, pełnego smoke i wydania pozostają otwarte. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
+**Plan 1.0.0 | 2026-12-09.** Stan: prototyp kursora i kamery z realną inferencją potwierdzoną w E4; E5 przygotował lokalny kandydat Pages (CI 48401235558); E6 rozszerzył automatyczną fuzję kamery (CI 48403093395); domyślny automatyczny cykl efektów i ukryty selektor podlegają ponownej walidacji. Kryteria fizycznej kamery, pełnego smoke i wydania pozostają otwarte. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
 
 Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://github.com/OWNER/REPO/pull/123`. Raport: `python scripts/roadmap_progress.py`. Statusy sprzętowe i syntetyczne rozdzielamy.
 
@@ -48,13 +48,13 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 
 | Wersja | Zakres planowany |
 | --- | --- |
-| 0.1.0 | Kamera, Hand Landmarker, Attraction, Repulsion, Vortex, Flow; kursor i podstawowe parametry |
-| 0.2.0 | Gesty ciągłe, dwie dłonie, wygładzanie, histereza |
+| 0.1.0 | Kamera, automatyczna fuzja dłoni, pozy, głowy, tęczówek i centroidów sylwetki, automatyczny cykl Attraction/Repulsion/Vortex/Flow; kursor i podstawowe parametry; stabilizacja |
+| 0.2.0 | Rozszerzona stabilizacja gestów i przejść efektów po odbiorze MVP |
 | 0.3.0 | Gravity, Light Painting, Particle Hands |
 | 0.4.0 | Particle Network, presety i palety |
 | 0.5.0 | Adaptacyjna jakość i benchmarki |
 | 0.6.0 | WebGL 2, jeśli Canvas 2D ogranicza wydajność |
-| 0.7.0 | Opcjonalne twarz i sylwetka po odbiorze MVP |
+| 0.7.0 | Rozbudowane efekty sylwetki, analiza ruchu obrazu, opcjonalne audio po osobnej zgodzie |
 | 0.8.0 | Eksport PNG i nagrywanie generowanej animacji za zgodą |
 | 0.9.0 | Zatwierdzone integracje lib-*, kompatybilność |
 | 1.0.0 | Stabilna aplikacja, test fizycznej kamery i osobno autoryzowana publikacja |

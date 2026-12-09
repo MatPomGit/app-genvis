@@ -1,10 +1,18 @@
 /** Browser-independent simulation. Positions in CSS px, velocities in px/s, dt in s. */
 export const EFFECTS = Object.freeze(["attraction", "repulsion", "vortex", "flow"]);
+export const AUTO_EFFECT_SECONDS = 20;
 export const MAX_PARTICLES = 5000;
 export const MAX_SPEED = 420;
 export const MAX_DT = 0.05;
 const finite = (n, fallback) => Number.isFinite(n) ? n : fallback;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+/** Automatic selection uses simulation time; manual selections stay fixed. */
+export function resolveEffect(selection, elapsedSeconds) {
+  if (EFFECTS.includes(selection)) return selection;
+  const elapsed = Math.max(0, finite(elapsedSeconds, 0));
+  return EFFECTS[Math.floor(elapsed / AUTO_EFFECT_SECONDS) % EFFECTS.length];
+}
 
 export function seededRandom(seed) {
   let state = seed >>> 0;
@@ -90,5 +98,32 @@ export class ParticleEngine {
         p.px = p.x; p.py = p.y; // no cross-screen line
       }
     }
+  }
+}
+
+/** Local frame-time feedback, no logging or network. Target is a user-selected ceiling. */
+export class AdaptiveQuality {
+  constructor(target){this.setTarget(target);}
+  resetWindow(){this.elapsed=0;this.frames=0;this.fastWindows=0;}
+  setTarget(target){this.count=target;this.resetWindow();}
+  observe(ms,target){
+    if(!Number.isFinite(ms)||ms<=0)return this.count;
+    // Ignore suspended/background intervals; the visibility handler resets the window.
+    if(ms>2000){this.resetWindow();return this.count;}
+    this.elapsed+=ms;this.frames++;
+    if(this.elapsed<1000)return this.count;
+    const mean=this.elapsed/this.frames;
+    this.elapsed=0;this.frames=0;
+    const floor=Math.min(200,target);
+    if(mean>28){
+      this.fastWindows=0;
+      this.count=Math.max(floor,Math.floor(this.count*0.8/50)*50);
+    }else if(mean<19){
+      if(++this.fastWindows>=3){
+        this.count=Math.min(target,this.count+100);
+        this.fastWindows=0;
+      }
+    }else this.fastWindows=0;
+    return this.count;
   }
 }

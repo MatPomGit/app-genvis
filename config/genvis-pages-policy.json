@@ -5,7 +5,8 @@
     "index.html",
     "main.mjs",
     "particles.mjs",
-    "style.css"
+    "style.css",
+    "vision.mjs"
   ],
   "root_legal_files": [
     "LICENSE",
@@ -19,7 +20,9 @@
     "vendor/wasm/vision_wasm_internal.js": "63ccda62678e13d5070d638e067406717c299a6e72936979d7c6efc4ae9c272d",
     "vendor/wasm/vision_wasm_internal.wasm": "c17c385bfc0000852dacf350f92c19a0e4bc353c2e17d96a866259bc9f68fe8e",
     "vendor/wasm/vision_wasm_module_internal.js": "60f92fa181c2f69b390936f1ecc8951279ecfb77758fe523be4963b600b11bb7",
-    "vendor/wasm/vision_wasm_module_internal.wasm": "d3c2e60a107080fe70d88992e7e688f26c4c549d7114ade2a72911957040a747"
+    "vendor/wasm/vision_wasm_module_internal.wasm": "d3c2e60a107080fe70d88992e7e688f26c4c549d7114ade2a72911957040a747",
+    "vendor/face_landmarker.task": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+    "vendor/pose_landmarker_lite.task": "59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a"
   },
   "distribution_approved": false
 }

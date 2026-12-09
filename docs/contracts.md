@@ -3,7 +3,7 @@
 **Status: PARTIAL_IMPLEMENTATION.** HandSample i wersjonowane presety pozostają projektowane. Właścicielem kontraktu aplikacji jest app-genvis.
 
 - HandSample: monotoniczny timestampMs (ms), handedness (etykieta modelu), 21 landmarków x/y/z (znormalizowane współrzędne MediaPipe), opcjonalna pewność. Współrzędne ekranowe powstają w osobnej transformacji; z nie jest odległością metryczną.
-- InteractionSource: x/y w pikselach CSS, vx/vy w px/s, siła i promień, aktywność. Maksymalnie dwa źródła z kamery w MVP; kursor to osobny tryb.
+- InteractionSource: x/y w pikselach CSS, vx/vy w px/s, siła i promień, aktywność. E3: maksymalnie dwie dłonie; E6: do 18 źródeł geometrycznych; kursor to osobny tryb.
 - ParticleSettings: effectId, liczba cząsteczek (integer), siła, promień, rozmiar, długość smugi, paleta; walidacja skończonych wartości i jawnych zakresów. Presety otrzymają schemaVersion przed zapisem.
 - Effect: funkcja pola sił dla pozycji cząsteczki, źródeł interakcji i czasu; bez I/O.
 - ParticleEngine: aktualizacja ze skończonym dt, ograniczenie prędkości i kontrolowane odradzanie przy granicach.
@@ -17,3 +17,13 @@ Klatki i landmarki są przejściowe, bez zapisu i transmisji. Eksport danych pom
 ## Kontrakt E3
 
 `handSources(landmarks, aspect)` mapuje maksymalnie dwie poprawne tablice 21 landmarków na znormalizowane źródła lustrzane. Centrum dłoni: średnia punktów 0,5,9,13,17. Pinch: odległość 4–8 dzielona przez 0–9, z korektą proporcji wideo; weight od 1 do 1,8. `CameraController.start/stop/sample(now,width,height)`: timestamp w ms, max 20 Hz, ostatnia próbka ważna 250 ms, wynik x/y w CSS px. Zatrzymanie zwalnia wszystkie tracks oraz detector.close; brak dłoni uruchamia istniejący fallback. Brak trwałych identyfikatorów dłoni i wygładzania w tej iteracji.
+
+## Kontrakt E6
+
+`faceSources(result)`: pozycja głowy z punktów 10/152/234/454; dwa niezależne środki tęczówek 468 i 473. Są to lustrzane współrzędne obrazu, nie pomiar gaze na ekranie. `poseSources(result)`: tułów, barki, łokcie, kolana i zapasowa głowa; visibility >= 0.5. `silhouetteSources(mask)`: do sześciu centroidów foreground z próbkowania maski 18 × 24, próg 0.65; bez utrwalania maski i bez pełnego odwzorowania sylwetki. `VisionTracker.detectSources(video,now,effect)`: maksymalnie jedno wywołanie modelu na klatkę, niezależne bufory punktów z TTL 350 ms, adaptacja wag do efektu i dostępnych detekcji, łączna waga <= 4. Wynik zawiera tylko x, y, weight i active; bez etykiet rodzaju źródła w UI. Wszystkie trzy detektory ładowane po kliknięciu kamery, z degradacją do dostępnych modeli; brak kalibracji gaze. 
+
+## Automatyczny wybór efektu
+
+`resolveEffect(selection, elapsedSeconds)`: cztery istniejące identyfikatory wybierane cyklicznie co AUTO_EFFECT_SECONDS = 20 s symulacji dla selection=auto; jawny poprawny identyfikator pozostaje stały. Ujemny lub nieskończony czas jest traktowany jak zero. Ta sama wartość zasila fuzję i fizykę. Domyślnie selektor i suwaki są zwinięte; użytkownik może otworzyć ustawienia zaawansowane, wybrać efekt i wrócić do Auto. Zegar symulacji zatrzymuje się podczas pauzy; reset zeruje zegar.
+
+Stabilizacja E4: `loadVisionTracker(cancelled, load)` zamyka częściowy zestaw po anulowaniu; `CameraController` serializuje inicjalizacje. `VisionTracker.sources(now,effect)` zwraca aktualne wagi i egzekwuje TTL także między inferencjami. `degraded` oznacza ograniczony zestaw modeli; GUI wyświetla jedynie ogólny status. Fuzja obejmuje scenę, także wieloosobową, bez przypisywania punktów do tożsamości. `AdaptiveQuality` ogranicza liczbę cząsteczek względem wybranego maksimum; progi 28/19 ms i trzy szybkie okna przed zwiększeniem jakości są heurystykami, nie zwalidowanymi parametrami.
