@@ -2,26 +2,32 @@
   "schema_version": 1,
   "template_version": "1.0.0",
   "type": "app",
-  "component_id": "REPLACE_APP_ID",
-  "display_name": "REPLACE_APP_TITLE",
+  "component_id": "app-genvis",
+  "display_name": "Generative Vision Studio",
   "version": "0.1.0",
   "release_status": "scaffold",
-  "owner": "REPLACE_OWNER",
+  "owner": "Mateusz Pomianek",
   "license_spdx": "Apache-2.0",
-  "platforms": [],
-  "runtime": "REPLACE_RUNTIME",
-  "interface_types": [],
+  "platforms": [
+    "web"
+  ],
+  "runtime": "Browser (native ES modules, Canvas 2D, MediaPipe Hand Landmarker 1.3.0)",
+  "interface_types": [
+    "web"
+  ],
   "source_paths": [
     "src"
   ],
   "export_contract": "config/events.schema.json",
   "equipment_refs": [],
-  "hardware_required": false,
+  "hardware_required": true,
   "data_classification": "unassessed",
   "network_egress": "unassessed",
-  "repository_url": "REPLACE_REPOSITORY_URL",
-  "documentation_url": "REPLACE_DOCS_URL",
-  "dependency_lockfiles": [],
+  "repository_url": "https://github.com/MatPomGit/app-genvis",
+  "documentation_url": "https://github.com/MatPomGit/app-genvis",
+  "dependency_lockfiles": [
+    "config/mediapipe-assets.json"
+  ],
   "consumers": [],
   "related_msc_repositories": []
 }

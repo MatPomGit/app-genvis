@@ -1,6 +1,6 @@
 # Topologia uruchomienia i wdrożenia
 
-**Status: NOT_DEPLOYED.** Kopia szablonu nie oznacza uruchomionej usługi.
+**Status: NOT_DEPLOYED.** Prototyp jest statycznym katalogiem src/web, uruchamianym lokalnie przez serwer HTTP loopback opisany w [runbook](../runbook.md). Kandydat dystrybucyjny build/genvis-pages powstaje z lokalnego builda MediaPipe przez jawną allowlistę i weryfikację hashy. Witryna MkDocs build/site pozostaje osobnym artefaktem szablonu. Produkcja nie została uruchomiona. [Procedura GenVis Pages](../genvis-pages.md) opisuje bramki i wdrożenie po osobnej zgodzie.
 
 ## Po powstaniu aplikacji
 

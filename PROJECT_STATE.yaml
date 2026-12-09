@@ -1,18 +1,21 @@
 schema_version: 1
 template_version: "1.0.0"
 repository_type: app
-component_id: REPLACE_COMPONENT_ID
+component_id: app-genvis
 programme: null
-owner: REPLACE_OWNER
-updated: null
+owner: Mateusz Pomianek
+updated: "2026-12-09"
 lifecycle: scaffold
 evidence_status: not_run
-device_validation_status: not_applicable
+device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: configure_component_and_run_scaffold_validator
+next_action: verify_pages_candidate_ci_then_review_distribution_gates
 blockers:
-  - replace_template_metadata
-  - run_local_tests
+  - review_mediapipe_model_wasm_licenses
+  - validate_physical_camera_and_performance
+  - verify_network_privacy_and_csp
   - verify_third_party_rights_and_release_approval
+  - verify_pages_policy_and_administrative_configuration
+  - obtain_independent_review_and_explicit_deployment_approval

@@ -1,0 +1,137 @@
+import {ParticleEngine} from "./particles.mjs";
+import {CameraController} from "./hands.mjs";
+
+const el = id => document.getElementById(id);
+const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
+const stage = el("stage");
+const settings = {effect:"attraction", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
+const palettes = {
+  aurora:["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"],
+  ember:["#ffdf91","#ffb65c","#fb923c","#f97316","#f43f5e","#fda4af","#fee2e2","#facc15"],
+  ocean:["#d1fae5","#5eead4","#22d3ee","#0891b2","#38bdf8","#60a5fa","#818cf8","#bae6fd"]
+};
+const bg = "#080b14";
+const engine = new ParticleEngine(1,1,settings.count,42);
+const pointer = {x:0,y:0,active:false};
+let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
+let width = 1, height = 1;
+const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
+let cameraMessage="Tryb kursora";
+const camera=new CameraController({video,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
+  cameraMessage=message||"Tryb kursora";
+  cameraButton.textContent=state==="starting"?"Anuluj":state==="active"?"Wyłącz kamerę":"Włącz kamerę";
+  cameraButton.setAttribute("aria-pressed",String(state==="active"));
+  preview.disabled=state!=="active";video.hidden=state!=="active"||!preview.checked;
+  el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
+}});
+cameraButton.addEventListener("click",()=>{
+  if(camera.state==="active"||camera.state==="starting"){camera.stop();return;}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraMessage="Kamera wymaga HTTPS lub localhost";syncAnimation();return;}
+  if(paused){paused=false;syncAnimation();}
+  void camera.start();
+});
+preview.addEventListener("change",()=>{video.hidden=camera.state!=="active"||!preview.checked;});
+
+function paint(clear = false, dt = 1/60) {
+  if (clear) {ctx.fillStyle=bg;}
+  else {
+    const opacity = 1 - Math.pow(settings.trail, Math.max(0.001,dt*60));
+    ctx.fillStyle = "rgba(8,11,20," + opacity + ")";
+  }
+  ctx.fillRect(0,0,width,height);
+  const palette = palettes[settings.palette];
+  ctx.lineWidth=settings.size;
+  ctx.lineCap="round";
+  for (let color=0;color<palette.length;color++) {
+    ctx.strokeStyle=palette[color];
+    ctx.beginPath();
+    for (const p of engine.particles) {
+      if (p.color !== color) continue;
+      ctx.moveTo(p.px,p.py);
+      ctx.lineTo(p.x === p.px && p.y === p.py ? p.x+0.2 : p.x,p.y);
+    }
+    ctx.stroke();
+  }
+}
+function resize() {
+  const box=canvas.getBoundingClientRect();
+  const nextW=Math.max(1,box.width), nextH=Math.max(1,box.height);
+  pointer.x=pointer.active ? pointer.x*nextW/width : nextW/2;
+  pointer.y=pointer.active ? pointer.y*nextH/height : nextH/2;
+  width=nextW;height=nextH;
+  const dpr=Math.min(window.devicePixelRatio || 1,2);
+  canvas.width=Math.max(1,Math.round(width*dpr));
+  canvas.height=Math.max(1,Math.round(height*dpr));
+  ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
+  engine.resize(width,height);
+  paint(true);
+}
+function tick(now) {
+  frame=0;
+  if (paused || document.hidden) {last=null;return;}
+  const dt=last===null ? 1/60 : Math.min(0.05,Math.max(0,(now-last)/1000));
+  last=now;
+  const t=engine.time;
+  const hands=camera.sample(now,width,height);
+  if(camera.state==="active"){
+    const message=hands.length?"Kamera · dłonie: "+hands.length:"Kamera aktywna · szukanie dłoni";
+    if(message!==cameraMessage){cameraMessage=message;el("status").textContent=message;}
+  }
+  const sources=hands.length?hands:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
+  engine.step(dt,sources,settings.effect,settings.force);
+  paint(false,dt);
+  frame=requestAnimationFrame(tick);
+}
+function syncAnimation() {
+  if (frame) cancelAnimationFrame(frame);
+  frame=0;last=null;
+  el("pause").textContent=paused?"Wznów":"Pauza";
+  el("pause").setAttribute("aria-pressed",String(paused));
+  el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
+  if (!paused && !document.hidden) frame=requestAnimationFrame(tick);
+}
+function updatePointer(event) {
+  const box=canvas.getBoundingClientRect();
+  pointer.x=Math.max(0,Math.min(width,event.clientX-box.left));
+  pointer.y=Math.max(0,Math.min(height,event.clientY-box.top));
+  pointer.active=true;
+}
+canvas.addEventListener("pointermove",updatePointer);
+canvas.addEventListener("pointerdown",event=>{updatePointer(event);canvas.setPointerCapture(event.pointerId);});
+canvas.addEventListener("pointerleave",()=>{pointer.active=false;});
+canvas.addEventListener("pointercancel",()=>{pointer.active=false;});
+canvas.addEventListener("pointerup",event=>{if(event.pointerType!=="mouse")pointer.active=false;});
+canvas.addEventListener("keydown",event=>{
+  const delta={ArrowLeft:[-20,0],ArrowRight:[20,0],ArrowUp:[0,-20],ArrowDown:[0,20]}[event.key];
+  if (!delta) return;
+  event.preventDefault();
+  pointer.x=Math.max(0,Math.min(width,pointer.x+delta[0]));
+  pointer.y=Math.max(0,Math.min(height,pointer.y+delta[1]));
+  pointer.active=true;
+});
+canvas.addEventListener("blur",()=>{pointer.active=false;});
+for (const name of ["count","force","trail","size"]) {
+  el(name).addEventListener("input",()=>{
+    settings[name]=Number(el(name).value);
+    el(name+"Value").value=el(name).value;
+    if(name==="count") engine.setCount(settings.count);
+    if(paused)paint(true);
+  });
+}
+for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
+  settings[name]=el(name).value;if(paused)paint(true);
+});
+el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
+el("reset").addEventListener("click",()=>{engine.reset(settings.count);pointer.active=false;paint(true);});
+el("fullscreen").addEventListener("click",async()=>{
+  try{
+    if(document.fullscreenElement) await document.exitFullscreen();
+    else await stage.requestFullscreen();
+  }catch{el("status").textContent="Pełny ekran niedostępny";}
+});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)camera.stop();syncAnimation();});
+window.addEventListener("pagehide",()=>camera.stop());
+window.addEventListener("resize",resize);
+new ResizeObserver(resize).observe(stage);
+resize();
+syncAnimation();

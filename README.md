@@ -1,46 +1,51 @@
-# REPLACE_APP_TITLE
+# Generative Vision Studio
 
-**Rodzaj:** `app-*` (nie `msc-*`) · **Etap:** scaffold · **Status pomiarowy:** NOT_VERIFIED.  
-**Autor podstawowy:** Mateusz Pomianek; współautorzy opcjonalnie po potwierdzeniu wkładu.
+**app-genvis | 0.1.0 (planowana) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
-## Funkcja i odbiorcy
+Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
-REPLACE: zdefiniuj pojedynczą funkcję aplikacji, odbiorców, środowiska wykonania i granicę odpowiedzialności. Aplikacja nie jest artykułem naukowym.
+## Planowane funkcje MVP
 
-## Integracja
+- Particle Attraction, Repulsion, Vortex i Flow Field.
+- Śledzenie jednej lub dwóch dłoni za pomocą MediaPipe Hand Landmarker; tryb kursora działa także bez kamery.
+- Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
+- Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-Interfejsy i formaty danych: [docs/contracts.md](docs/contracts.md). Aparatura: [docs/hardware.md](docs/hardware.md).
-Programy badawcze i projekty `msc-*` instalują określone wydanie, nigdy nie kopiują całego źródła.
+## Prototyp E5
 
-## Stan
+W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Dodano adapter kamery i MediaPipe Hand Landmarker, obsługę dwóch dłoni oraz modulację siły przez pinch. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
 
-`config/component.json` określa docelową platformę i transport danych; `config/release-gate.json` blokuje wydanie do zakończenia testów.
+```bash
+python -m http.server 8000 --bind 127.0.0.1 --directory src/web
+```
+
+Otwórz http://127.0.0.1:8000. Prototyp korzysta z natywnych modułów ES i nie wymaga npm ani bundlera. Python jest jedynie opcjonalnym lokalnym serwerem statycznym. GitHub Pages nie jest jeszcze wdrożone.
+
+### Kamera (lokalny build testowy)
+
+Wymagania: Python 3.11+, Node/npm, dostęp do rejestru npm i modelu Google podczas przygotowania. W izolowanym środowisku:
+
+```bash
+python scripts/prepare_genvis.py
+python scripts/prepare_genvis_pages.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
+```
+
+Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3 potwierdził inferencję na syntetycznej klatce. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
+
+[Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 
 ## Walidacja szkieletu
+
+W izolowanym środowisku Python 3.11+:
 
 ```bash
 python -m pip install -r requirements-ci.txt
 python scripts/validate_repository.py --phase scaffold
+python scripts/validate_documentation.py
+python scripts/validate_pages.py
 python -m unittest discover -s tests -v
-# Po skonfigurowaniu aplikacji można wykonać smoke test CLI:
-python src/desktop/example_cli.py --output outputs/example.synthetic.json
+python scripts/roadmap_progress.py
 ```
 
-Konfiguracja metadanych: `python scripts/init_app.py --help`. Wzorcowe CLI `src/desktop/example_cli.py` emituje wyłącznie zdarzenie syntetyczne; nie jest aplikacją produkcyjną ani adapterem sprzętu.
-
-Rozpocznij od [TEMPLATE_SETUP.md](TEMPLATE_SETUP.md). Strukturę dokumentów oraz automatyczne limity znaków opisuje [standard dokumentacji](docs/documentation.md). Architektura, zagrożenia i ADR pozostają w stanie scaffold do czasu opracowania rzeczywistego projektu. Strona Pages jest opcjonalna i korzysta tylko z odrębnego `site/`; nie jest bazą danych. Jej publikacja wymaga osobnego zatwierdzenia. Zobacz [politykę Pages](docs/pages.md).
-
-## Audyt wzorca i CI
-
-Zobacz [niezależny audyt z 2026-11-19](reviews/2026-11-19-template-audit.md) i plan napraw P0–P2. Repozytoria publiczne mogą korzystać z bezpiecznych GitHub-hosted runners. Podstawowy workflow `.github/workflows/quality.yml` uruchamia walidację i testy, ale nie publikuje pakietów. Kontrolę wydania i ograniczenia dowodowe opisano w [docs/releases.md](docs/releases.md).
-
-## Rozwój
-
-[ROADMAP.md](ROADMAP.md): kryteria M0–M7; zadania: GitHub Issues; wydania: Milestones. Raport: `python scripts/roadmap_progress.py`.
-
-## Uruchamianie Python
-
-`python run.py` tworzy lokalne `.venv`, instaluje zależności runtime z przypiętych manifestów (jeżeli są zadeklarowane) i przekazuje argumenty aplikacji. Kolejny start nie instaluje ponownie niezmienionych zależności. W szablonie dostosuj `ENTRY` i `REQUIREMENTS` do aplikacji. Python 3.11+, ewentualnie Git i dostęp do źródeł pakietów, pozostają wymaganiami wstępnymi. Przy awarii napraw przyczynę i ponów start; nie instaluj globalnie. Do czystego odtworzenia użyj nowego checkoutu lub odtwórz wyłącznie lokalne `.venv` po zabezpieczeniu danych.
-
-
-Linux: uruchom `run.sh` dwuklikiem (jeśli menedżer plików wykonuje skrypty) albo `./run.sh` w terminalu. Skrypt ma prawo wykonywania w Git i deleguje do `run.py`; argumenty CLI są przekazywane bez zmian. Jeśli menedżer otwiera tekst, wybierz Uruchom lub uruchom w terminalu.
+Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie jest aplikacją GenVis. Zobacz [testy](docs/testing.md), [prywatność](docs/privacy.md), [wydania](docs/releases.md) i [politykę Pages](docs/pages.md).

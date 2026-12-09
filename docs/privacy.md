@@ -1,8 +1,9 @@
-# Prywatność, pochodzenie danych i aparatury
+# Prywatność GenVis
 
-Żadne rzeczywiste dane uczestników, nagrania, sekrety, zrzuty twarzy i wrażliwe wyniki nie należą do kodu Git.
-W `config/component.json` podaj klasę danych i informacje, czy komponent działa offline, czy wysyła dane na serwer.
-Rejestr urządzeń pomiarowych i kontraktów: `MatPomGit/research-autopilot/catalog/equipment/` i `docs/equipment/`.
-Rejestr komputerów i sieci: `MatPomGit/homeserver-infra/docs/infrastructure/network/`.
-Dla adapterów zachowaj `equipment_id`, typ/wersję SDK, jednostki, współrzędne, źródła timestampów, kalibrację, parametry i status pomiarowy.
-Numer seryjny jest właściwością kanonicznego, kontrolowanego rejestru; nie publikuj go w publicznej dokumentacji bez decyzji właściciela.
+**Status: PARTIAL_IMPLEMENTATION / NOT_VERIFIED.** E3 dodaje kamerę po jawnej zgodzie oraz opcjonalny lokalny podgląd. Brak mikrofonu, zapisu i eksportu. CSP dopuszcza connect-src wyłącznie same-origin dla WASM/modelu, blokuje zewnętrzne skrypty i obrazy. Działanie zabezpieczeń wobec rzeczywistej telemetrii pozostaje do weryfikacji. Kamera zatrzymuje się przy pauzie, ukryciu karty, pagehide i odłączeniu.
+
+Kamera uruchamiana po kliknięciu i zgodzie przeglądarki. Aplikacja ma analizować klatki i punkty dłoni lokalnie w pamięci, bez mikrofonu, identyfikacji osób, zapisu nagrań, analityki i transmisji danych wizyjnych. Użytkownik może zatrzymać kamerę, a aplikacja zwalnia wszystkie tracks także przy zamknięciu lub awarii. Tryb kursora jest dostępny przy odmowie zgody.
+
+Statyczne zasoby aplikacji i model mają być dostarczane z tego samego hosta po audycie licencji. Początkowe pobranie strony wymaga sieci; lokalne przetwarzanie nie oznacza gwarantowanej dostępności offline. Dokumentacja prywatności pakietu MediaPipe deklaruje wysyłanie metryk użycia i wydajności do Google. Cel GenVis obejmuje również brak takiej telemetrii. E4 dodaje regresyjny test CSP na rzeczywistej polityce aplikacji: lokalna inferencja na trzech pustych klatkach i negatywna próba połączenia do zarezerwowanej domeny .invalid. Nie jest to pełny audyt wszystkich kanałów egress ani pomiar ruchu podczas długiej sesji z fizyczną kamerą. Jeśli tego nie można wykazać, wydanie pozostaje HOLD. Szczegóły: [audyt zależności](dependencies.md). Dane testowe wyłącznie syntetyczne; żadnych nagrań rzeczywistych osób w Git.
+
+Planowany późniejszy eksport obejmie wyłącznie wygenerowaną kompozycję, po świadomej decyzji użytkownika. Nie jest funkcją MVP.

@@ -1,0 +1,86 @@
+/** Map MediaPipe coordinates to mirrored, normalized interaction space. */
+const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
+const palm=[0,5,9,13,17];
+const dist=(a,b,aspect)=>Math.hypot((a.x-b.x)*aspect,a.y-b.y);
+export function handSources(landmarks,aspect=1){
+  if(!Array.isArray(landmarks))return [];
+  aspect=Number.isFinite(aspect)&&aspect>0?aspect:1;
+  return landmarks.slice(0,2).flatMap(points=>{
+    if(!Array.isArray(points)||points.length!==21||!points.every(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)))return [];
+    const x=1-palm.reduce((s,i)=>s+points[i].x,0)/palm.length;
+    const y=palm.reduce((s,i)=>s+points[i].y,0)/palm.length;
+    const scale=dist(points[0],points[9],aspect);
+    const pinch=scale>0.0001?clamp(dist(points[4],points[8],aspect)/scale,0,2):1;
+    return [{x:clamp(x,0,1),y:clamp(y,0,1),weight:1+0.8*(1-clamp(pinch,0,1)),active:true}];
+  });
+}
+export async function loadHandLandmarker(){
+  const root=new URL("./vendor/",import.meta.url);
+  const {FilesetResolver,HandLandmarker}=await import(new URL("vision_bundle.mjs",root).href);
+  const vision=await FilesetResolver.forVisionTasks(new URL("wasm/",root).href.replace(/\/$/,""));
+  return HandLandmarker.createFromOptions(vision,{
+    baseOptions:{modelAssetPath:new URL("hand_landmarker.task",root).href,delegate:"CPU"},
+    runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:0.5,
+    minHandPresenceConfidence:0.5,minTrackingConfidence:0.5
+  });
+}
+export class CameraController{
+  constructor({video,requestStream,createDetector=loadHandLandmarker,onState=()=>{}}){
+    Object.assign(this,{video,requestStream,createDetector,onState});
+    this.generation=0;this.state="idle";this.stream=null;this.detector=null;
+    this.hands=[];this.lastFrame=-1;this.lastInference=-Infinity;
+  }
+  setState(state,message=""){this.state=state;this.onState(state,message);}
+  release(){
+    const stream=this.stream,detector=this.detector;
+    this.stream=null;this.detector=null;this.hands=[];
+    this.lastFrame=-1;this.lastInference=-Infinity;
+    if(stream)for(const track of stream.getTracks())track.stop();
+    this.video.pause();this.video.srcObject=null;
+    try{detector?.close();}catch{/* camera already released */}
+  }
+  stop(message=""){++this.generation;this.release();this.setState("idle",message);}
+  async start(){
+    if(this.state==="starting"||this.state==="active")return;
+    const token=++this.generation;
+    this.setState("starting","Ładowanie lokalnego modelu…");
+    try{
+      const detector=await this.createDetector();
+      if(token!==this.generation){detector.close();return;}
+      this.detector=detector;
+      this.setState("starting","Oczekiwanie na zgodę na kamerę…");
+      const stream=await this.requestStream({audio:false,video:{width:{ideal:640},height:{ideal:480},facingMode:"user"}});
+      if(token!==this.generation){for(const track of stream.getTracks())track.stop();return;}
+      this.stream=stream;
+      for(const track of stream.getTracks())track.addEventListener("ended",()=>{
+        if(token===this.generation)this.stop("Kamera odłączona · tryb kursora");
+      },{once:true});
+      if(stream.getTracks().some(track=>track.readyState==="ended")){
+        this.stop("Kamera odłączona · tryb kursora");return;
+      }
+      this.video.srcObject=stream;
+      await this.video.play();
+      if(token!==this.generation)return;
+      this.setState("active","Kamera aktywna · szukanie dłoni");
+    }catch(error){
+      if(token!==this.generation)return;
+      this.release();
+      const denied=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError";
+      this.setState("error",denied?"Brak zgody na kamerę · tryb kursora":"Kamera lub lokalny model niedostępne · tryb kursora");
+    }
+  }
+  sample(now,width,height){
+    if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
+    if(now-this.lastInference>250)this.hands=[];
+    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=1000/20){
+      this.lastFrame=this.video.currentTime;
+      try{
+        const result=this.detector.detectForVideo(this.video,now);
+        this.hands=handSources(result.landmarks,this.video.videoWidth/this.video.videoHeight);
+        this.lastInference=now;
+      }catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
+    }
+    if(now-this.lastInference>250)return [];
+    return this.hands.map(p=>({...p,x:p.x*width,y:p.y*height}));
+  }
+}

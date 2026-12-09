@@ -51,3 +51,15 @@ jobs:
         run: python scripts/validate_pages.py --site-dir build/site
       - name: Run unit, smoke and negative tests
         run: python -m unittest discover -s tests -v
+      - name: Prepare local MediaPipe assets (no publication)
+        run: python scripts/prepare_genvis.py
+      - name: Assemble and verify local GitHub Pages candidate
+        run: python scripts/prepare_genvis_pages.py
+      - name: Test real MediaPipe on synthetic canvas
+        env:
+          GENVIS_REAL_ASSETS: '1'
+        run: python -m unittest discover -s tests -p test_web_assets.py -v
+      - name: Smoke test assembled Pages application
+        env:
+          GENVIS_REAL_ASSETS: '1'
+        run: python -m unittest discover -s tests -p test_web_prototype.py -v

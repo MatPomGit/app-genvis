@@ -1,6 +1,6 @@
 # Model zagrożeń aplikacji
 
-**Ocena ryzyka: NOT_ASSESSED.** To lista obowiązkowych obszarów analizy, nie potwierdzenie zabezpieczeń. Decyzję architektoniczną dotyczącą granic bezpieczeństwa dokumentuje [ADR-0002](../adr/0002-security-boundaries.md).
+**Ocena ryzyka: PARTIAL / NOT_VERIFIED.** Prototyp uruchamia kamerę po kliknięciu i zgodzie; model z lokalnego builda. CSP ogranicza skrypty, style i connect-src do tego samego hosta, dopuszcza wasm-unsafe-eval do kompilacji WASM, blokuje workery, obiekty i formularze. Model i pakiet weryfikowane są na podstawie przypiętych hashy. Pauza, ukrycie karty i błędy inferencji zamykają sesję kamery. Test negatywny CSP nie zastępuje pełnego audytu egress. Ryzyka: zmodyfikowany host statyczny, przeciążenie renderowania, uprawnienia kamery i telemetria zależności. Kontrole prototypu: ograniczenia liczby cząsteczek, dt, prędkości; pauza w ukrytej karcie i preferencja reduced motion. Dowody przeglądarkowe i licencyjne wymagają weryfikacji na exact SHA. To lista obowiązkowych obszarów analizy, nie potwierdzenie zabezpieczeń. Decyzję architektoniczną dotyczącą granic bezpieczeństwa dokumentuje [ADR-0002](../adr/0002-security-boundaries.md).
 
 ## Minimalna analiza po rozpoczęciu implementacji
 

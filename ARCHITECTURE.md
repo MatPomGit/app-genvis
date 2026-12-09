@@ -1,27 +1,46 @@
-# Architektura aplikacji
+# Architektura Generative Vision Studio
 
-**Stan: SCAFFOLD / NOT_DEFINED.** Szablon nie zawiera gotowego produktu. Referencyjne CLI generuje dane syntetyczne i nie jest adapterem sprzętowym.
+**Status: PARTIAL_IMPLEMENTATION.** Prototyp kursora działa jako statyczny frontend natywnych modułów ES i Canvas 2D. Adapter MediaPipe Tasks Vision i kamery korzysta z zasobów lokalnych przypiętych hashami. CI E3 potwierdził inferencję na syntetycznej klatce; kamera fizyczna pozostaje niezweryfikowana. TypeScript/Vite nie są wymagane.
 
-## Kontekst i cel
+## Przepływ docelowy
 
-Po utworzeniu `app-*` opisz rzeczywistego użytkownika, najważniejszy przypadek użycia, ograniczenia systemu i odpowiedzialność repozytorium. Zapisz konkretne systemy zewnętrzne i interfejsy tylko po ich wdrożeniu lub jednoznacznie oznacz je jako planowane.
+```text
+Kamera (getUserMedia) -> Hand Landmarker -> normalizacja i filtracja
+                                              |
+Kursor (fallback) ----------------------------+
+                                              v
+                         Interaction mapper -> Particle engine -> Canvas
+                                              ^
+                                  efekt i parametry UI
+```
 
-## Kanoniczne granice
+Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie 20 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Utrata dłoni lub próbka starsza niż 250 ms przywraca kursor albo autonomiczne pole. Pauza zatrzymuje kamerę; ponowne włączenie kamery wymaga działania użytkownika. Podgląd lustrzany bez markerów.
 
-- **Source of truth:** to repozytorium posiada kod aplikacji i publiczne kontrakty.
-- **Upstream:** zależności muszą mieć wersjonowane wydania, lockfile lub przypięty SHA/digest, w zakresie obsługiwanym przez dany ekosystem.
-- **Downstream:** `msc-*` i inne odbiorniki korzystają ze stabilnego wydania lub ustalonego SHA, a nie z kopii źródła.
-- **Platformy:** jedna stała gałąź `main`; kod w `src/desktop/`, `src/android/`, `src/web/` zależnie od potrzeb; `src/common/` opcjonalnie.
-- **Moduły:** adaptery sprzętowe, UI/rendering, I/O i logika domenowa są rozdzielane, gdy powstają takie komponenty.
-- **Dane:** eksport jest wersjonowany przez [config/events.schema.json](config/events.schema.json), a faktyczne przepływy wymagają oceny prywatności.
-- **Odtwarzalność:** dokumentuj środowisko, konfigurację, jednostki, zależności oraz wynik rzeczywistych testów.
+## Moduły istniejące
 
-## Dokumentacja powiązana
+| Plik | Odpowiedzialność |
+| --- | --- |
+| src/web/particles.mjs | Deterministyczna symulacja, cztery pola sił, ograniczenia dt i prędkości |
+| src/web/main.mjs | Canvas 2D, kursor, klawiatura, dotyk, parametry, cykl animacji |
+| src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
+| src/web/hands.mjs | Cykl życia kamery, lokalny model, dwie dłonie, pinch |
+| scripts/prepare_genvis.py | Build testowy zasobów i raport hashy |
+| scripts/prepare_genvis_pages.py | Lokalny kandydat Pages, allowlista i weryfikacja integralności |
 
-Szczegółowe źródła prawdy: [komponenty](docs/architecture/components.md), [przepływy danych](docs/architecture/data-flow.md), [topologia](docs/architecture/deployment.md), [model zagrożeń](docs/security/threat-model.md) i [ADR](docs/adr/README.md). Właściciel kontraktu i decyzje nie powinny być powielane w wielu dokumentach.
+## Moduły planowane
 
-**Przy pierwszej implementacji:** zastąp stan `NOT_DEFINED` diagramem aktualnych granic (np. C4 Context/Container), opisz rzeczywiste komponenty i ich źródła, wskaż kontrakty i testy. Nie przedstawiaj planu jako działającego środowiska. Zmiany architektury i dokumentacji wprowadzaj w tym samym PR. Limity: [standard dokumentacji](docs/documentation.md).
+| Ścieżka w src/web/ | Odpowiedzialność |
+| --- | --- |
+| gestures/ | Prędkość, wygładzanie, histereza po pomiarach |
+| particles/ | Wspólny silnik, ograniczenia prędkości i dt, seed w testach |
+| effects/ | Funkcje siły Attraction, Repulsion, Vortex, Flow |
+| rendering/ | Canvas 2D, smugi, skalowanie DPR, adaptacyjna jakość |
+| ui/ | Wybór efektów, suwaki, status, pełny ekran, reset |
 
-## Minimalny opis docelowy
+Jedna implementacja fizyki obsługuje wszystkie efekty. Brak backendu, bazy danych, edytora węzłowego i frameworka UI w MVP. WebGL oraz Worker wyłącznie na podstawie profilowania.
 
-Utrzymuj cel, granice, tabelę rzeczywistych modułów z lokalizacją w `src/`, kontrakty i zależności, prosty diagram przepływu (tekst lub Mermaid), platformy, wdrożenie i ograniczenia. Rozdziel plan od implementacji i odsyłaj do `docs/architecture/` oraz ADR. Przy zmianie architektury aktualizuj dokument w tym samym PR i wskaż testy kontraktów. Nie twórz warstw bez potrzeby. Limit: 12 000 znaków Unicode.
+## Granice
+
+Aplikacja posiada logikę renderowania i mapowania gestów. Współdzielone algorytmy i kontrakty pozostają w bibliotekach dziedzinowych. MediaPipe działa w przeglądarce; model i pakiet są przypięte hashami; prawa do redystrybucji wymagają weryfikacji. Python pozostaje narzędziem walidacji szablonu, nie runtime produktu. Żadne klatki ani landmarki nie powinny opuszczać urządzenia. Publikacja statycznego artefaktu wymaga odrębnej zgody i weryfikacji polityki Pages.
+
+[Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Prywatność](docs/privacy.md) · [ADR](docs/adr/README.md) · [Testy](docs/testing.md).
