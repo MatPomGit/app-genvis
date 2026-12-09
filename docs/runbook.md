@@ -27,3 +27,5 @@ Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe landmarki 
 Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback jest oznaczony w nagłówku. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
 
 Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych fixture. Awaria GPU powoduje pojedynczą próbę CPU; trzy kolejne błędy capture kończą sesję. Brak automatycznego ponowienia kamery. Dane syntetyczne z PR #7: CI 48423442457, 60 FPS; wynik nowego HEAD wymaga powtórzenia.
+
+Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowania, także bez nowych klatek wideo. Awaria lub timeout kończy sesję i zwalnia zasoby; ponowienie wymaga działania użytkownika. Regresje Node oraz nowy exact-HEAD CI są wymagane.

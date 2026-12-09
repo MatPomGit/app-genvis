@@ -33,9 +33,12 @@ export class WorkerVisionTracker{
     const labels=new Set(models.map(t=>t.delegate));
     return labels.size>1?"GPU/CPU":labels.has("GPU")?"GPU":"CPU";
   }
-  detectSources(video,now,effect){
+  checkHealth(now){
     if(this.closed||this.failed)throw Error("Vision worker unavailable");
     if(this.pending&&now-this.pending.now>(this.pending.timeout??3000))throw Error("Vision worker timed out");
+  }
+  detectSources(video,now,effect){
+    this.checkHealth(now);
     if(!this.pending){
       const job={id:++this.serial,now,epoch:this.epoch,diagnostics:this.diagnosticsEnabled};
       this.pending=job;

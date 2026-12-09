@@ -66,3 +66,5 @@ E4 gotowości Pages: diagnostyka zdarzeń CSP i ręczny workflow z bramką exact
 CI 48418719217 potwierdził syntetyczny guard telemetrii i sesję 65 s (0 CSP). PR #5 scalono do main 1e0bbfc2a02e36f202a346c3ea60cfe12c9de7bb; dowód main podlega odczytowi. Dodano lokalny launcher realnego frontendu; jego weryfikacja pozostaje otwarta. Brak autoryzowanego Pages i dowodów fizycznej kamery.
 
 PR #7 E5: CI 48423442457 PASS na f36659e76d392471da97a94e11fa9518d415b375, identyczne drzewo main fcd7a01; 60 FPS na syntetycznym strumieniu, autostart i trzy modele w workerze. E7 wykazał luki w granicy CSP workera, recovery, dodatniej detekcji i kopiowaniu buforów. E4 wdraża poprawki, E5 weryfikuje nowy SHA; prawa, fizyczny sprzęt, niezależna recenzja i Pages nadal otwarte.
+
+PR #8: CI 48425043012 na 8cc3350fe7d476fd19100692b7a5e3b7f8c77f32 potwierdza worker CSP i 60,003 FPS (p95 16,8 ms) syntetycznie. Dodatnie fixture i fizyczne urządzenie NOT_RUN. E4 naprawia kontrolę zdrowia workera przy zatrzymanym obrazie; nowy HEAD wymaga CI. Ruleset 29143953 nie wymusza PR, CI ani niezależnego zatwierdzenia (HOLD).

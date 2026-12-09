@@ -71,3 +71,12 @@ test("delta observations preserve unchanged references; recovery resets model ca
   f.worker.onmessage({data:{type:"result",id,epoch:0,reset:true,tasks:[{...task("hand",150),delegate:"CPU"}]}});
   assert.equal(tracker.backend,"CPU");assert.equal(tracker.tasks.length,1);tracker.close();
 });
+
+test("health check detects fatal messages and timeouts without a new capture",async()=>{
+  const f=fake();f.tracker.detectSources({},0,"flow");await turn();
+  assert.doesNotThrow(()=>f.tracker.checkHealth(3000));
+  assert.throws(()=>f.tracker.checkHealth(3001),/timed out/);
+  f.worker.onmessage({data:{type:"fatal"}});
+  assert.throws(()=>f.tracker.checkHealth(1),/unavailable/);
+  assert.equal(f.messages.length,1);f.tracker.close();
+});

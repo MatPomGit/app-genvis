@@ -111,6 +111,9 @@ export class CameraController{
   }
   sample(now,width,height,effect="attraction"){
     if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
+    // Check worker health even when the video has stopped producing frames.
+    try{this.detector?.checkHealth?.(now);}
+    catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     if(now-this.lastInference>250)this.hands=[];
     if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
       this.lastFrame=this.video.currentTime;

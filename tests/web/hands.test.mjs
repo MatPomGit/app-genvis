@@ -129,3 +129,13 @@ test("initial camera policy honors opt-out, hidden tab and reduced motion",()=>{
   assert.equal(shouldAutoStartCamera({paused:false,hidden:true}),false);
   assert.equal(shouldAutoStartCamera({paused:false,hidden:false,search:"?camera=off"}),false);
 });
+
+test("worker failure on a frozen video releases camera without new frames",async()=>{
+  const f=fake();let calls=0,failed=false;
+  f.detector.detectSources=()=>{calls++;return [];};
+  f.detector.checkHealth=()=>{if(failed)throw Error("worker unavailable");};
+  await f.camera.start();f.camera.sample(100,100,100);
+  failed=true;assert.deepEqual(f.camera.sample(120,100,100),[]);
+  assert.equal(calls,1);assert.equal(f.camera.state,"idle");
+  assert.equal(f.stopped(),1);assert.equal(f.closed(),1);assert.equal(f.video.srcObject,null);
+});
