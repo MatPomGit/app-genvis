@@ -45,6 +45,7 @@ jobs:
       - name: Verify the assembled candidate
         env:
           GENVIS_REAL_ASSETS: '1'
+          GENVIS_LONG_PRIVACY: '1'
         run: |
           python -m unittest discover -s tests -p test_web_assets.py -v
           python -m unittest discover -s tests -p test_web_prototype.py -v
