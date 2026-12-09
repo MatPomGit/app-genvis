@@ -1,18 +1,9 @@
-# Instrukcja operacyjna (runbook)
+# Runbook
 
-**Stan: NOT_CONFIGURED.** Ten plik nie opisuje działającego serwisu ani dostępu do hosta.
+**Status: NOT_CONFIGURED / NOT_DEPLOYED.** Istnieje scaffold, a polecenia aplikacji poniżej są planowanym interfejsem developerskim, jeszcze niezweryfikowanym.
 
-## Po pierwszym uruchomieniu aplikacji
+Po wdrożeniu manifestu w src/web: `npm ci`, `npm run dev`, `npm test`, `npm run build`. Wymagane przypięte wersje Node i lockfile. Lokalna aplikacja na localhost; publiczna wersja na HTTPS. Brak procesu backendowego i bazy. Użytkownik końcowy otwiera zatwierdzony adres w przeglądarce.
 
-Podaj zweryfikowane polecenia instalacji, uruchomienia i zatrzymania **jedynie na posiadanym lub zatwierdzonym środowisku**, identyfikator wersji, porty i logi bez danych wrażliwych. Opisz kryteria zdrowia aplikacji, typowe objawy usterek, diagnostykę tylko do odczytu, sposób backupu/odtworzenia, rollback, aktualizację zależności i właściciela kontaktu. Jeśli program jest aplikacją lokalną, nie twórz fikcyjnej procedury usługi systemowej.
+Diagnostyka: brak kamery lub odmowa zgody -> tryb kursora; błąd modelu/WASM -> czytelny status i tryb kursora; niski FPS -> zmniejszenie liczby cząsteczek. Stop kamery ma zatrzymać wszystkie tracks. Sprawdzać logi bez danych wizyjnych. Zapis wyniku testu wraz z SHA, przeglądarką, OS i parametrami kamery.
 
-Przed każdą operacją modyfikującą środowisko sprawdź uprawnienia, właściwy SHA, izolację, możliwe działania uboczne i dostępność zasobów. Nie przerywaj obliczeń innych osób i nie udostępniaj prywatnych logów. Brak środowiska oznacza `NOT_RUN`.
-
-Zobacz [instalację](installation.md), [wdrożenie](architecture/deployment.md), [wydania](releases.md) i [obsługę incydentów](security/incident-response.md).
-
-## Uruchamianie Python
-
-`python run.py` tworzy lokalne `.venv`, instaluje zależności runtime z przypiętych manifestów (jeżeli są zadeklarowane) i przekazuje argumenty aplikacji. Kolejny start nie instaluje ponownie niezmienionych zależności. W szablonie dostosuj `ENTRY` i `REQUIREMENTS` do aplikacji. Python 3.11+, ewentualnie Git i dostęp do źródeł pakietów, pozostają wymaganiami wstępnymi. Przy awarii napraw przyczynę i ponów start; nie instaluj globalnie. Do czystego odtworzenia użyj nowego checkoutu lub odtwórz wyłącznie lokalne `.venv` po zabezpieczeniu danych.
-
-
-Linux: uruchom `run.sh` dwuklikiem (jeśli menedżer plików wykonuje skrypty) albo `./run.sh` w terminalu. Skrypt ma prawo wykonywania w Git i deleguje do `run.py`; argumenty CLI są przekazywane bez zmian. Jeśli menedżer otwiera tekst, wybierz Uruchom lub uruchom w terminalu.
+Publikacja po osobnej zgodzie zgodnie z [polityką Pages](pages.md). Artefakt statyczny musi zawierać tylko zatwierdzone pliki; istniejący walidator MkDocs wymaga dostosowania do aplikacji JS przed deployem. Rollback: przywrócenie poprzedniego zatwierdzonego artefaktu. Zobacz [testy](testing.md) i [wydania](releases.md).

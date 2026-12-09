@@ -1,6 +1,25 @@
 # Zależności i łańcuch dostaw
 
-Zapisz każdy runtime, SDK, manager pakietów, licencję, pakiet i przypiętą wersję/SHA/digest. Plik blokady odpowiedni do platformy jest częścią projektu produkcyjnego.
-Repozytoria prywatne i Github Packages mają odrębne reguły uwierzytelniania. Dostęp GitHub App do kodu nie oznacza automatycznego dostępu do prywatnych pakietów.
-Repozytoria nadrzędne `arc-*` powinny odczytywać zdalny HEAD każdej zależności w trybie audytu bieżącego, ale odtwarzać badanie `msc-*` na historycznie przypiętych wersjach.
-Wymagana osobna weryfikacja licencji SDK, modeli i assetów, także Unity oraz rozszerzeń natywnych.
+**Status: PLANNED / NOT_PINNED.** Konkretne wersje i SHA zostaną ustalone w M1 po sprawdzeniu API, licencji i zgodności przeglądarek. Wymagany package-lock.json przed odbiorem implementacji; nie używać latest w runtime.
+
+| Komponent | Zakres |
+| --- | --- |
+| @mediapipe/tasks-vision | Hand Landmarker, VIDEO, maksymalnie dwie dłonie |
+| Model hand_landmarker i WASM | Zgodne z przypiętą wersją; weryfikacja licencji, źródła i SHA-256 |
+| TypeScript/Vite | Frontend i statyczny build |
+| Vitest/Playwright | Testy jednostkowe i przeglądarkowe |
+
+Źródło API: https://ai.google.dev/edge/mediapipe/solutions/vision/hand_landmarker/web_js
+
+## Biblioteki MatPomGit
+
+| Repozytorium | Planowany zakres | Stan |
+| --- | --- | --- |
+| lib-vis | Kontrakt obrazu i adaptery analizy | Python; częściowa implementacja |
+| lib-track | Punkty, trajektorie i identyfikacja dłoni | Python; model obserwacji, tracking planowany |
+| lib-signals | Wygładzanie współrzędnych | Python; eksperymentalny rdzeń i filtry |
+| lib-geo | Geometria i transformacje | Scaffold |
+
+Bezpośredni import Python w przeglądarce jest poza zakresem. Sprawdź wspólne kontrakty oraz istniejące web API; jeśli potrzebny jest moduł TypeScript/WASM, jego właścicielem będzie właściwe lib-* po osobnym zadaniu i testach zgodności. Nie kopiować implementacji. MVP korzysta z MediaPipe i minimalnego mapowania aplikacyjnego; brak dostępnych bibliotek web nie blokuje trybu kursora. Nie deklarować integracji jako wykonanej przed testem.
+
+Przed dystrybucją sprawdzić licencje kodu, modelu, WASM i zasobów oraz kompletność NOTICE. Bez płatnych usług, CDN w runtime ani telemetrii.

@@ -1,27 +1,37 @@
-# Architektura aplikacji
+# Architektura Generative Vision Studio
 
-**Stan: SCAFFOLD / NOT_DEFINED.** Szablon nie zawiera gotowego produktu. Referencyjne CLI generuje dane syntetyczne i nie jest adapterem sprzętowym.
+**Status: PLANNED / NOT_IMPLEMENTED.** Repozytorium zawiera scaffold. Docelowa aplikacja jest statycznym frontendem TypeScript/Vite z MediaPipe Tasks Vision i Canvas 2D.
 
-## Kontekst i cel
+## Przepływ planowany
 
-Po utworzeniu `app-*` opisz rzeczywistego użytkownika, najważniejszy przypadek użycia, ograniczenia systemu i odpowiedzialność repozytorium. Zapisz konkretne systemy zewnętrzne i interfejsy tylko po ich wdrożeniu lub jednoznacznie oznacz je jako planowane.
+```text
+Kamera (getUserMedia) -> Hand Landmarker -> normalizacja i filtracja
+                                              |
+Kursor (fallback) ----------------------------+
+                                              v
+                         Interaction mapper -> Particle engine -> Canvas
+                                              ^
+                                  efekt i parametry UI
+```
 
-## Kanoniczne granice
+Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, docelowo 15–30 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie, z uwzględnieniem proporcji i cropu. Utrata dłoni wygasza siłę i wraca do autonomicznego pola.
 
-- **Source of truth:** to repozytorium posiada kod aplikacji i publiczne kontrakty.
-- **Upstream:** zależności muszą mieć wersjonowane wydania, lockfile lub przypięty SHA/digest, w zakresie obsługiwanym przez dany ekosystem.
-- **Downstream:** `msc-*` i inne odbiorniki korzystają ze stabilnego wydania lub ustalonego SHA, a nie z kopii źródła.
-- **Platformy:** jedna stała gałąź `main`; kod w `src/desktop/`, `src/android/`, `src/web/` zależnie od potrzeb; `src/common/` opcjonalnie.
-- **Moduły:** adaptery sprzętowe, UI/rendering, I/O i logika domenowa są rozdzielane, gdy powstają takie komponenty.
-- **Dane:** eksport jest wersjonowany przez [config/events.schema.json](config/events.schema.json), a faktyczne przepływy wymagają oceny prywatności.
-- **Odtwarzalność:** dokumentuj środowisko, konfigurację, jednostki, zależności oraz wynik rzeczywistych testów.
+## Moduły planowane
 
-## Dokumentacja powiązana
+| Ścieżka w src/web/ | Odpowiedzialność |
+| --- | --- |
+| camera/ | Zgoda, cykl życia MediaStream, zatrzymanie tracks |
+| tracking/ | Adapter MediaPipe, najnowsza próbka, jakość |
+| gestures/ | Centrum dłoni, pinch, prędkość, wygładzanie, histereza |
+| particles/ | Wspólny silnik, ograniczenia prędkości i dt, seed w testach |
+| effects/ | Funkcje siły Attraction, Repulsion, Vortex, Flow |
+| rendering/ | Canvas 2D, smugi, skalowanie DPR, adaptacyjna jakość |
+| ui/ | Wybór efektów, suwaki, status, pełny ekran, reset |
 
-Szczegółowe źródła prawdy: [komponenty](docs/architecture/components.md), [przepływy danych](docs/architecture/data-flow.md), [topologia](docs/architecture/deployment.md), [model zagrożeń](docs/security/threat-model.md) i [ADR](docs/adr/README.md). Właściciel kontraktu i decyzje nie powinny być powielane w wielu dokumentach.
+Jedna implementacja fizyki obsługuje wszystkie efekty. Brak backendu, bazy danych, edytora węzłowego i frameworka UI w MVP. WebGL oraz Worker wyłącznie na podstawie profilowania.
 
-**Przy pierwszej implementacji:** zastąp stan `NOT_DEFINED` diagramem aktualnych granic (np. C4 Context/Container), opisz rzeczywiste komponenty i ich źródła, wskaż kontrakty i testy. Nie przedstawiaj planu jako działającego środowiska. Zmiany architektury i dokumentacji wprowadzaj w tym samym PR. Limity: [standard dokumentacji](docs/documentation.md).
+## Granice
 
-## Minimalny opis docelowy
+Aplikacja posiada logikę renderowania i mapowania gestów. Współdzielone algorytmy i kontrakty pozostają w bibliotekach dziedzinowych. MediaPipe działa w przeglądarce; model i WASM wymagają ustalenia pinów oraz praw do redystrybucji. Python pozostaje narzędziem walidacji szablonu, nie runtime produktu. Żadne klatki ani landmarki nie powinny opuszczać urządzenia. Publikacja statycznego artefaktu wymaga odrębnej zgody i weryfikacji polityki Pages.
 
-Utrzymuj cel, granice, tabelę rzeczywistych modułów z lokalizacją w `src/`, kontrakty i zależności, prosty diagram przepływu (tekst lub Mermaid), platformy, wdrożenie i ograniczenia. Rozdziel plan od implementacji i odsyłaj do `docs/architecture/` oraz ADR. Przy zmianie architektury aktualizuj dokument w tym samym PR i wskaż testy kontraktów. Nie twórz warstw bez potrzeby. Limit: 12 000 znaków Unicode.
+[Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Prywatność](docs/privacy.md) · [ADR](docs/adr/README.md) · [Testy](docs/testing.md).

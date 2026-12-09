@@ -1,51 +1,62 @@
 # ROADMAP
 
-**Plan 1.1.0 | 2026-12-03.** Dwa zastosowania: utrzymanie szablonu oraz plan pierwszego stabilnego wydania w repozytorium potomnym. Zadania: GitHub Issues; wydania: Milestones. Nie twórz BACKLOG.md ani TODO.md. SemVer jest niezależny od dojrzałości.
+**Plan 1.0.0 | 2026-12-09.** Stan: scaffold. Zadania: [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1) i kolejne Issues; wydania: Milestones. SemVer jest niezależny od M0–M7.
 
-Szablon jest szkieletem, nie gotową aplikacją: [instrukcja inicjalizacji](TEMPLATE_SETUP.md), [referencyjne CLI](src/desktop/example_cli.py) i [walidacja CI](.github/workflows/quality.yml) stanowią punkt startu. Syntetyczny przykład nie potwierdza integracji, sprzętu ani skuteczności projektu badawczego. Nie zaznaczaj kryteriów produktu w szablonie.
-
-Priorytet utrzymania: rozlicz otwarte ustalenia [niezależnej recenzji #3](https://github.com/MatPomGit/repo-template-app/issues/3) na obecnym SHA, potwierdź wymuszenie CI i review zgodnie z [polityką](.github/ACTIONS_POLICY.md), a potem sprawdź migrację na jednym repozytorium potomnym. Zachowaj istniejące dowody wydania i rozróżniaj walidację deklaracji od weryfikacji pochodzenia artefaktu. Zmiany w szablonie nie propagują się automatycznie.
-
-Zaznacz `[x]` wyłącznie po potwierdzeniu kryterium, dodając na końcu ` | evidence: https://github.com/OWNER/REPO/pull/123` (również issue, commit lub actions/runs). Dowód musi potwierdzać kryterium; sam link nie jest dowodem. Cofnij zaznaczenie, jeśli dowód utracił ważność. Szablon nie jest dowodem działania pakietu.
-
-`python scripts/roadmap_progress.py` oblicza postęp jako udział spełnionych kryteriów oraz najwyższy kolejny w pełni ukończony etap od M0. Jest to miara realizacji kryteriów, nie nakładu pracy ani jakości. M8 oznacza utrzymanie po M7; dalsze wydania planuj w Issues/Milestones.
+Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://github.com/OWNER/REPO/pull/123`. Raport: `python scripts/roadmap_progress.py`. Statusy sprzętowe i syntetyczne rozdzielamy.
 
 ## M0 Koncepcja
 
 - [ ] M0.1 Uzgodniono cel, odbiorców i zakres
-- [ ] M0.2 Uzgodniono kryteria akceptacji MVP
+- [ ] M0.2 Uzgodniono kryteria akceptacji MVP z Issue #1
 
 ## M1 Architektura
 
 - [ ] M1.1 Walidacja struktury przechodzi
-- [ ] M1.2 Wskazano istniejące interfejsy, właściciela kontraktu oraz piny zależności LIB, jeśli są używane
+- [ ] M1.2 Udokumentowano kontrakty, właścicieli, przypięte zależności MediaPipe i status integracji LIB
 
 ## M2 MVP
 
-- [ ] M2.1 Działa minimalny przepływ użytkownika
-- [ ] M2.2 Test dymny rzeczywistego MVP przechodzi
+- [ ] M2.1 Po otwarciu strony animacja Attraction, Repulsion, Vortex i Flow Field reaguje na kursor; kamera po jawnej zgodzie steruje polem cząsteczek z jednej lub dwóch dłoni
+- [ ] M2.2 Smoke test obejmuje odmowę zgody, brak kamery, utratę dłoni, reset, pełny ekran, zatrzymanie i zwolnienie tracks
 
 ## M3 Implementacja
 
-- [ ] M3.1 Zaimplementowano funkcje zakresu wydania
+- [ ] M3.1 Presety, regulacja siły, smug, liczby i rozmiaru cząsteczek, palety oraz planowane efekty są zaimplementowane zgodnie z zakresem wydania
 - [ ] M3.2 Testy jednostkowe i przypadki brzegowe przechodzą
 
 ## M4 Walidacja
 
-- [ ] M4.1 Testy integracyjne i regresyjne na deklarowanych platformach przechodzą; dane syntetyczne i urządzenia mają osobne dowody
-- [ ] M4.2 Zweryfikowano bezpieczeństwo, licencje i zależności
+- [ ] M4.1 Testy integracyjne i regresyjne przeglądarek przechodzą; osobny raport fizycznej kamery, FPS i latencji
+- [ ] M4.2 Zweryfikowano prywatność, licencje modelu, WASM, zależności oraz brak transmisji klatek i landmarków
 
 ## M5 Użyteczność
 
-- [ ] M5.1 Instalacja i przykład działają w czystym środowisku
-- [ ] M5.2 Dokumentacja odpowiada rzeczywistemu API lub interfejsowi
+- [ ] M5.1 Czyste środowisko buduje aplikację; statyczny artefakt działa pod ścieżką projektu i HTTPS
+- [ ] M5.2 Dokumentacja odpowiada rzeczywistym funkcjom, ograniczeniom i obsłudze klawiaturą
 
 ## M6 Stabilizacja
 
-- [ ] M6.1 Zweryfikowano kontrakt, SemVer i migracje
+- [ ] M6.1 Zweryfikowano kontrakty, SemVer, kompatybilność i ewentualne migracje presetów
 - [ ] M6.2 Bramki wydania oraz niezależny review zakończone
 
 ## M7 Wydanie stabilne
 
 - [ ] M7.1 Autoryzowane stabilne wydanie z identyfikowalnym artefaktem jest dostępne
-- [ ] M7.2 Odbiorca instaluje przypięty artefakt i odtwarza główny scenariusz bez kopiowania kodu do repozytorium badawczego
+- [ ] M7.2 Odbiorca otwiera zatwierdzoną stronę lub przypięty artefakt i odtwarza główny scenariusz bez instalacji
+
+## Plan wersji
+
+| Wersja | Zakres planowany |
+| --- | --- |
+| 0.1.0 | Kamera, Hand Landmarker, Attraction, Repulsion, Vortex, Flow; kursor i podstawowe parametry |
+| 0.2.0 | Gesty ciągłe, dwie dłonie, wygładzanie, histereza |
+| 0.3.0 | Gravity, Light Painting, Particle Hands |
+| 0.4.0 | Particle Network, presety i palety |
+| 0.5.0 | Adaptacyjna jakość i benchmarki |
+| 0.6.0 | WebGL 2, jeśli Canvas 2D ogranicza wydajność |
+| 0.7.0 | Opcjonalne twarz i sylwetka po odbiorze MVP |
+| 0.8.0 | Eksport PNG i nagrywanie generowanej animacji za zgodą |
+| 0.9.0 | Zatwierdzone integracje lib-*, kompatybilność |
+| 1.0.0 | Stabilna aplikacja, test fizycznej kamery i osobno autoryzowana publikacja |
+
+Wersje są propozycją zakresu, nie deklaracją wydanych pakietów. Kolejność po MVP zależy od wyników testów i realnego wykorzystania.
