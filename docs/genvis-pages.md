@@ -1,0 +1,23 @@
+# GenVis: przygotowanie GitHub Pages
+
+**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/. To plan hostingu, nie aktywna witryna.
+
+## Budowa lokalna
+
+```bash
+python scripts/prepare_genvis.py
+python scripts/prepare_genvis_pages.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
+```
+
+Kandydat zawiera wyłącznie jawnie wymienione pliki frontendowe, LICENSE/NOTICE i zasoby vendor przypięte SHA-256. Osobny manifest build/genvis-pages-manifest.json jest poza katalogiem witryny; build/genvis/asset-report.json, docs/, .github/, config/ i testy są wyłączone. Brak uploadu lub deployu. Katalogu kandydata nie zastępuje się automatycznie. Przy kolejnym buildzie przenieś poprzednie katalogi. Istniejący build/site MkDocs pozostaje oddzielny.
+
+## Projekt procedury publikacji (R3, jeszcze nieautoryzowany)
+
+1. Zakończyć audyt praw redystrybucji pakietu, modelu i WASM; potwierdzić prywatny kanał bezpieczeństwa, pełny zakres egress i wymagane dowody fizycznej kamery. Zweryfikować niezależną recenzję, ruleset main i CI exact SHA. Wymagać akceptacji odrębnej polityki artefaktu aplikacji jako wyjątku od szablonowej ścieżki MkDocs.
+2. Po zgodzie na konkretny SHA zintegrować zatwierdzony kod. Właściciel zatwierdza konfigurację Settings > Pages > Source: GitHub Actions i środowisko github-pages. Nie ustawiać root main ani docs jako źródła.
+3. Przygotować odrębny ręcznie uruchamiany workflow (workflow_dispatch, wyłącznie zatwierdzony main i exact SHA), ze sprawdzeniem aktualnych bramek. Zbudować i przetestować build/genvis-pages w tym samym przebiegu, zweryfikować manifest. Uprawnienia build: contents: read. Dopiero po zgodzie na dystrybucję użyć oficjalnych actions/upload-pages-artifact i actions/deploy-pages przypiętych do zweryfikowanych SHA, upload tylko build/genvis-pages; job wdrożeniowy z pages: write, id-token: write i środowiskiem github-pages. Nie dodano wykonywalnego workflow publikacji na E5.
+4. Po autoryzowanym deployu otworzyć rzeczywisty adres HTTPS, sprawdzić odpowiedzi i typy MIME modelu/WASM/JS, kamerę za zgodą, cztery efekty i brak transmisji. Zapisać SHA, run, URL i wyniki; fizyczny test urządzenia pozostaje osobną kontrolą.
+5. Rollback: wycofać Pages albo przywrócić ostatni zatwierdzony artefakt, po weryfikacji jego sum i odrębnej zgodzie. Nigdy nie publikować katalogu repozytorium.
+
+**Blokery:** distribution_approved pozostaje false. Wersja i hash nie dowodzą licencji. Brak administracyjnej weryfikacji konfiguracji Pages, niezależnej recenzji, rzeczywistego HTTPS i fizycznej kamery. [Polityka szablonu](pages.md) pozostaje w mocy.

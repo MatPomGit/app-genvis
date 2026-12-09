@@ -31,3 +31,5 @@ Audyt pełnych drzew main z 2026-12-09 (SHA drzew Git): lib-vis `0504dcc6f2cf7c7
 Bezpośredni import Python w przeglądarce jest poza zakresem. Sprawdź wspólne kontrakty oraz istniejące web API; jeśli potrzebny jest moduł TypeScript/WASM, jego właścicielem będzie właściwe lib-* po osobnym zadaniu i testach zgodności. Nie kopiować implementacji. MVP korzysta z MediaPipe i minimalnego mapowania aplikacyjnego; brak dostępnych bibliotek web nie blokuje trybu kursora. Nie deklarować integracji jako wykonanej przed testem.
 
 Przed dystrybucją sprawdzić licencje kodu, modelu, WASM i zasobów oraz kompletność NOTICE. Bez płatnych usług, CDN w runtime ani telemetrii.
+
+E5 przypina dodatkowo SHA-256 każdego pliku vendor/ używanego w lokalnym kandydacie Pages (config/genvis-pages-policy.json), na podstawie logu CI E4 https://github.com/MatPomGit/app-genvis/actions/runs/48400035652. Jest to kontrola integralności, nie potwierdzenie praw do publikacji.

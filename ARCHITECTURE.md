@@ -25,6 +25,7 @@ Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymaln
 | src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
 | src/web/hands.mjs | Cykl życia kamery, lokalny model, dwie dłonie, pinch |
 | scripts/prepare_genvis.py | Build testowy zasobów i raport hashy |
+| scripts/prepare_genvis_pages.py | Lokalny kandydat Pages, allowlista i weryfikacja integralności |
 
 ## Moduły planowane
 

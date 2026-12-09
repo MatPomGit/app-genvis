@@ -59,3 +59,7 @@ jobs:
         env:
           GENVIS_REAL_ASSETS: '1'
         run: python -m unittest discover -s tests -p test_web_assets.py -v
+      - name: Smoke test assembled Pages application
+        env:
+          GENVIS_REAL_ASSETS: '1'
+        run: python -m unittest discover -s tests -p test_web_prototype.py -v

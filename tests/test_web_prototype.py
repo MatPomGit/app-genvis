@@ -37,10 +37,11 @@ class WebPrototypeTests(unittest.TestCase):
         chrome = self.require_tool("Chromium", ["chromium", "google-chrome", "chromium-browser"])
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            shutil.copytree(WEB, root / "app-genvis")
+            source = ROOT / "build/genvis-pages" if os.environ.get("GENVIS_REAL_ASSETS") == "1" else WEB
+            shutil.copytree(source, root / "app-genvis")
             # Same-origin test harness, outside the application artifact.
             (root / "smoke.html").write_text("""<!doctype html><meta charset="utf-8">
-<body data-result="pending"><iframe id="app" src="./app-genvis/index.html"
+<body data-result="pending"><iframe id="app" src="./app-genvis/"
 width="800" height="600"></iframe><script>
 const frame=document.getElementById('app');
 frame.addEventListener('load',()=>{

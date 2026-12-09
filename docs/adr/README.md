@@ -8,6 +8,7 @@ ADR zapisuje **dlaczego** wybrano rozwiązanie i jakie rozważono alternatywy. N
 | [0002](0002-security-boundaries.md) | Granice bezpieczeństwa aplikacji | proposed |
 | [0003](0003-browser-particles.md) | Lokalna grafika cząsteczkowa | proposed |
 | [0004](0004-native-web-prototype.md) | Prototyp bez bundlera | proposed |
+| [0005](0005-genvis-pages-candidate.md) | Izolowany kandydat aplikacji Pages | proposed |
 
 Każdy nowy rekord stosuje strukturę: **Kontekst, Status, Decyzja lub propozycja, Alternatywy, Konsekwencje, Dowody, Powiązane kontrakty, Data**. Statusy: `proposed`, `accepted`, `rejected`, `superseded`. Status `proposed` nie daje prawa do produkcyjnej zmiany.
 

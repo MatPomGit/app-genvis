@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E5.0 przygotowuje izolowany kandydat GitHub Pages z dokładną listą plików i hashami zasobów, testami gotowego artefaktu pod ścieżką projektu i zachowaniem blokady publikacji.
+
 - 2026-12-09: E4.0: przypięto hash pakietu MediaPipe do potwierdzonego pobrania E3, zaostrzono kontrolę integralności, obsługę utraty i zatrzymywania kamery oraz testy lokalnej inferencji i CSP. E3.0: dodano Hand Landmarker, dwa źródła siły, pinch i lokalny build zasobów.
 
 - 2026-12-09: dodano pierwszy statyczny prototyp GenVis: cztery efekty cząsteczkowe, sterowanie kursorem/dotykiem/klawiaturą, suwaki, trzy palety, pauza, reset i pełny ekran; testy JS i syntetyczny smoke Chromium. MediaPipe pozostaje planowany.

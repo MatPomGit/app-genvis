@@ -11,7 +11,7 @@ Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą interneto
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-## Prototyp E4
+## Prototyp E5
 
 W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Dodano adapter kamery i MediaPipe Hand Landmarker, obsługę dwóch dłoni oraz modulację siły przez pinch. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
 
@@ -27,10 +27,11 @@ Wymagania: Python 3.11+, Node/npm, dostęp do rejestru npm i modelu Google podcz
 
 ```bash
 python scripts/prepare_genvis.py
-python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis
+python scripts/prepare_genvis_pages.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
 ```
 
-Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypt nie publikuje plików. Model i pakiet mają przypięte sumy kontrolne. CI E3 potwierdził inferencję na syntetycznej klatce. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
+Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3 potwierdził inferencję na syntetycznej klatce. Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 
