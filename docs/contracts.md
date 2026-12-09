@@ -13,3 +13,7 @@ Klatki i landmarki są przejściowe, bez zapisu i transmisji. Eksport danych pom
 ## Kontrakt prototypu E2
 
 `ParticleEngine(width, height, count, seed)`, `step(dt, sources, effect, strength)`, `resize(width,height)`, `setCount(count)`, `reset(count)`. CSS px, px/s i sekundy; dt ograniczone do 0,05 s, prędkość do 420 px/s, liczba cząsteczek do 5000. Źródło: {x,y,active}. Efekty: attraction, repulsion, vortex, flow. Ziarno determinuje inicjalizację. Brak zapisu stanu i eksportu. Testy: tests/web/particles.test.mjs.
+
+## Kontrakt E3
+
+`handSources(landmarks, aspect)` mapuje maksymalnie dwie poprawne tablice 21 landmarków na znormalizowane źródła lustrzane. Centrum dłoni: średnia punktów 0,5,9,13,17. Pinch: odległość 4–8 dzielona przez 0–9, z korektą proporcji wideo; weight od 1 do 1,8. `CameraController.start/stop/sample(now,width,height)`: timestamp w ms, max 20 Hz, ostatnia próbka ważna 250 ms, wynik x/y w CSS px. Zatrzymanie zwalnia wszystkie tracks oraz detector.close; brak dłoni uruchamia istniejący fallback. Brak trwałych identyfikatorów dłoni i wygładzania w tej iteracji.

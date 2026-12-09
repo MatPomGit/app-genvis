@@ -11,15 +11,26 @@ Interaktywna grafika generatywna sterowana ruchem dłoni przed kamerą interneto
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
-## Prototyp E2
+## Prototyp E3
 
-W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Kamera i MediaPipe pozostają planowane. Do lokalnego uruchomienia z katalogu repozytorium:
+W `src/web/` znajduje się pierwszy frontend: cztery efekty, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Dodano adapter kamery i MediaPipe Hand Landmarker, obsługę dwóch dłoni oraz modulację siły przez pinch. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Do lokalnego uruchomienia z katalogu repozytorium:
 
 ```bash
 python -m http.server 8000 --bind 127.0.0.1 --directory src/web
 ```
 
 Otwórz http://127.0.0.1:8000. Prototyp korzysta z natywnych modułów ES i nie wymaga npm ani bundlera. Python jest jedynie opcjonalnym lokalnym serwerem statycznym. GitHub Pages nie jest jeszcze wdrożone.
+
+### Kamera (lokalny build testowy)
+
+Wymagania: Python 3.11+, Node/npm, dostęp do rejestru npm i modelu Google podczas przygotowania. W izolowanym środowisku:
+
+```bash
+python scripts/prepare_genvis.py
+python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis
+```
+
+Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypt nie publikuje plików. Fizyczna kamera, zatwierdzenie hashy i prawa do dystrybucji wymagają oddzielnej weryfikacji.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 

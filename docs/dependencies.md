@@ -1,6 +1,6 @@
 # Zależności i łańcuch dostaw
 
-**Status: E2 PROTOTYPE / MEDIAPIPE NOT_PINNED.** Prototyp wykorzystuje wyłącznie natywne API przeglądarki; Node i Chromium są narzędziami testowymi, a nie zależnościami runtime. Nie tworzymy pustego lockfile. TypeScript/Vite pozostają opcją przy rzeczywistej potrzebie pakietowania MediaPipe. Konkretne wersje i SHA zostaną ustalone w M1 po sprawdzeniu API, licencji i zgodności przeglądarek. Wymagany package-lock.json przed odbiorem implementacji; nie używać latest w runtime.
+**Status: E3 VERSION_PINNED / HASH_AND_LICENSE_REVIEW_PENDING.** config/mediapipe-assets.json przypina wersję 1.3.0 i wersjonowany adres modelu float16/1. Hash modelu jest kandydatem z niezależnego raportu https://github.com/vercel-labs/vgpu/blob/canary/apps/docs/public/models/mediapipe-hands/provenance.md; po pobraniu jest weryfikowany. Skrypt npm pack --ignore-scripts sprawdza tożsamość i integralność tarball względem deklaracji npm, odrzuca nowe zależności runtime i kopiuje wymagane zasoby. Raport SHA-256/SHA-512 jest generowany lokalnie; niezależnie zatwierdzony hash pakietu i licencje pozostają warunkiem wydania. Nie ma bundlera ani instalacji npm w katalogu źródłowym; manifest assetów zastępuje na tym etapie lockfile pakietu. Brak zgody na dystrybucję.
 
 | Komponent | Zakres |
 | --- | --- |

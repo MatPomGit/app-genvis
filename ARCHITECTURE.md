@@ -1,6 +1,6 @@
 # Architektura Generative Vision Studio
 
-**Status: PARTIAL_IMPLEMENTATION.** Prototyp kursora działa jako statyczny frontend natywnych modułów ES i Canvas 2D. MediaPipe Tasks Vision, kamera i ewentualny TypeScript/Vite są planowane.
+**Status: PARTIAL_IMPLEMENTATION.** Prototyp kursora działa jako statyczny frontend natywnych modułów ES i Canvas 2D. Dodano adapter MediaPipe Tasks Vision i kamery; inferencja wymaga przygotowania zasobów testowych. TypeScript/Vite nie są wymagane.
 
 ## Przepływ docelowy
 
@@ -14,7 +14,7 @@ Kursor (fallback) ----------------------------+
                                   efekt i parametry UI
 ```
 
-Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, docelowo 15–30 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie, z uwzględnieniem proporcji i cropu. Utrata dłoni wygasza siłę i wraca do autonomicznego pola.
+Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, maksymalnie 20 Hz. Render w requestAnimationFrame z ograniczeniem dt, osobno od kadencji inferencji. Synchronous detectForVideo może blokować główny wątek: pomiary poprzedzą decyzję o Workerze. Układ lustrzany mapowany jednokrotnie na obie osie Canvas. Utrata dłoni lub próbka starsza niż 250 ms przywraca kursor albo autonomiczne pole. Podgląd lustrzany bez markerów.
 
 ## Moduły istniejące
 
@@ -23,14 +23,14 @@ Inferencja tylko dla nowej klatki wideo, monotoniczne znaczniki czasu, docelowo 
 | src/web/particles.mjs | Deterministyczna symulacja, cztery pola sił, ograniczenia dt i prędkości |
 | src/web/main.mjs | Canvas 2D, kursor, klawiatura, dotyk, parametry, cykl animacji |
 | src/web/index.html, style.css | Statyczny interfejs i lokalna polityka CSP |
+| src/web/hands.mjs | Cykl życia kamery, lokalny model, dwie dłonie, pinch |
+| scripts/prepare_genvis.py | Build testowy zasobów i raport hashy |
 
 ## Moduły planowane
 
 | Ścieżka w src/web/ | Odpowiedzialność |
 | --- | --- |
-| camera/ | Zgoda, cykl życia MediaStream, zatrzymanie tracks |
-| tracking/ | Adapter MediaPipe, najnowsza próbka, jakość |
-| gestures/ | Centrum dłoni, pinch, prędkość, wygładzanie, histereza |
+| gestures/ | Prędkość, wygładzanie, histereza po pomiarach |
 | particles/ | Wspólny silnik, ograniczenia prędkości i dt, seed w testach |
 | effects/ | Funkcje siły Attraction, Repulsion, Vortex, Flow |
 | rendering/ | Canvas 2D, smugi, skalowanie DPR, adaptacyjna jakość |
