@@ -9,7 +9,7 @@ Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowie
 - Domyślny automatyczny cykl Particle Attraction, Repulsion, Vortex i Flow Field; efekt zmienia się co 20 sekund symulacji.
 - Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki, głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
-- Jawne uruchamianie i zatrzymywanie kamery. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
+- Automatyczne uruchomienie kamery przy otwarciu widocznej strony, za zgodą przeglądarki; ręczne zatrzymanie i ponowne włączenie. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
 ## Prototyp E6
 
@@ -31,7 +31,7 @@ python scripts/prepare_genvis_pages.py
 python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
 ```
 
-Otwórz http://127.0.0.1:8000, wybierz „Włącz kamerę” i udziel zgody. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3–E5 potwierdził inferencję modelu dłoni na syntetycznej klatce; CI E6 potwierdził inferencję wszystkich trzech modeli na pustych klatkach (https://github.com/MatPomGit/app-genvis/actions/runs/48403093395). Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
+Otwórz http://127.0.0.1:8000 i udziel zgody przeglądarki na kamerę, jeśli pojawi się pytanie. Zasoby są serwowane lokalnie; nie ma fallbacku do CDN. Skrypty przygotowują lokalny, kontrolowany kandydat GitHub Pages w build/genvis-pages; nie publikują ani nie przesyłają artefaktu. Zobacz [procedurę Pages GenVis](docs/genvis-pages.md). Model i pakiet mają przypięte sumy kontrolne. CI E3–E5 potwierdził inferencję modelu dłoni na syntetycznej klatce; CI E6 potwierdził inferencję wszystkich trzech modeli na pustych klatkach (https://github.com/MatPomGit/app-genvis/actions/runs/48403093395). Fizyczna kamera, wydajność i prawa do dystrybucji wymagają oddzielnej weryfikacji. Pauza, ukrycie karty i zamknięcie strony zatrzymują kamerę.
 
 [Roadmapa](ROADMAP.md) · [Architektura](ARCHITECTURE.md) · [Kontrakty](docs/contracts.md) · [Zależności](docs/dependencies.md) · [Runbook](docs/runbook.md) · [Zadanie MVP](https://github.com/MatPomGit/app-genvis/issues/1).
 
@@ -51,3 +51,5 @@ python scripts/roadmap_progress.py
 Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie jest aplikacją GenVis. Zobacz [testy](docs/testing.md), [prywatność](docs/privacy.md), [wydania](docs/releases.md) i [politykę Pages](docs/pages.md).
 
 Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte punkty i kontury twarzy z tęczówkami, fioletowy szkielet ciała i białe celowniki rzeczywistych punktów siły. Status odróżnia brak detekcji i fallback kursora. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
+
+Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.

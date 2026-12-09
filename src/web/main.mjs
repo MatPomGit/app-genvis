@@ -183,4 +183,4 @@ resize();
 syncAnimation();
 // One automatic attempt on opening a visible page. Browser consent is mandatory;
 // refusal, pause or manual stop never triggers another automatic request.
-if(!paused&&!document.hidden)startCamera();
+if(!paused&&!document.hidden&&new URLSearchParams(location.search).get("camera")!=="off")startCamera();

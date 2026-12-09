@@ -24,4 +24,4 @@ Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jes
 
 Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe landmarki i białe celowniki w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Brak detekcji oznacza fallback do kursora, nie dowód rozpoznania. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
 
-Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Dalsza izolacja inferencji w workerze wymaga osobnego audytu SDK/CSP i pomiarów.
+Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback jest oznaczony w nagłówku. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.

@@ -28,6 +28,9 @@ class GenvisLauncherTests(unittest.TestCase):
                     self.assertEqual(response.headers["Permissions-Policy"], "camera=(self), microphone=()")
                 with urlopen(base + "/main.mjs", timeout=3) as response:
                     self.assertEqual(response.headers.get_content_type(), "text/javascript")
+                with urlopen(base + "/vision-worker.js", timeout=3) as response:
+                    self.assertIn("connect-src 'self'", response.headers["Content-Security-Policy"])
+                    self.assertIn("worker-src 'none'", response.headers["Content-Security-Policy"])
                 with self.assertRaises(HTTPError) as exc:
                     urlopen(base + "/../README.md", timeout=3)
                 self.assertEqual(exc.exception.code, 404)

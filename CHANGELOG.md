@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: inferencja MediaPipe w dedykowanym workerze z jedną klatką w locie, automatyczny GPU po próbnej inferencji i fallback CPU. Kamera podejmuje jedną próbę autostartu z natywną zgodą; tryb kursora i reduced motion pomijają autostart.
+
 - 2026-12-09: adaptacyjna kadencja inferencji, cache warstwy śledzenia, jednokrotne grupowanie cząsteczek, ograniczenie liczby pikseli Canvas oraz widoczny FPS i liczba cząsteczek.
 
 - 2026-12-09: opcjonalna, domyślnie aktywna po starcie kamery warstwa diagnostyczna landmarków i rzeczywistych punktów siły, z komunikatem braku detekcji.

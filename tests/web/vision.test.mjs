@@ -81,3 +81,25 @@ test("diagnostics retain only fresh, valid, mirrored geometry and clear on loss,
   assert.equal(tracker.diagnostics(300).face.length,1);
   tracker.close();assert.deepEqual(tracker.diagnostics(300),{});
 });
+
+test("GPU startup probes and falls back per model on actual execution failure",async()=>{
+  const previous=globalThis.OffscreenCanvas;
+  globalThis.OffscreenCanvas=class{getContext(){return {fillRect(){}};}};
+  let closed=0;
+  const calls=[];
+  function model(kind){
+    return {async createFromOptions(v,options){
+      const delegate=options.baseOptions.delegate;calls.push([kind,delegate]);
+      return {detectForVideo(){if(kind==="face"&&delegate==="GPU")throw Error("GPU probe failed");},close(){closed++;}};
+    }};
+  }
+  try{
+    const tracker=await loadVisionTracker(()=>false,async()=>({
+      api:{HandLandmarker:model("hand"),FaceLandmarker:model("face"),PoseLandmarker:model("pose")},
+      vision:{},root:new URL("https://example.invalid/vendor/")
+    }),{preferGPU:true});
+    assert.deepEqual(calls,[["hand","GPU"],["face","GPU"],["face","CPU"],["pose","GPU"]]);
+    assert.deepEqual(tracker.tasks.map(t=>t.delegate),["GPU","CPU","GPU"]);
+    assert.equal(closed,1);tracker.close();assert.equal(closed,4);
+  }finally{if(previous===undefined)delete globalThis.OffscreenCanvas;else globalThis.OffscreenCanvas=previous;}
+});
