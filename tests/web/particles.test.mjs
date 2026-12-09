@@ -47,3 +47,17 @@ test("wrap does not generate a line across the screen",()=>{
   assert.equal(e.particles[0].x,e.particles[0].px);
   assert.equal(e.particles[0].y,e.particles[0].py);
 });
+
+// The automatic mode follows simulation time, independent of wall-clock time.
+test("automatic effects cycle deterministically and manual selection overrides", async ()=>{
+  const {resolveEffect,AUTO_EFFECT_SECONDS,EFFECTS}=await import("../../src/web/particles.mjs");
+  const period=AUTO_EFFECT_SECONDS;
+  assert.equal(resolveEffect("auto",0),EFFECTS[0]);
+  assert.equal(resolveEffect("auto",period-0.01),EFFECTS[0]);
+  for(let i=0;i<EFFECTS.length*2;i++){
+    assert.equal(resolveEffect("auto",i*period),EFFECTS[i%EFFECTS.length]);
+  }
+  assert.equal(resolveEffect("vortex",period*10),"vortex");
+  assert.equal(resolveEffect("auto",NaN),EFFECTS[0]);
+  assert.equal(resolveEffect("auto",-5),EFFECTS[0]);
+});

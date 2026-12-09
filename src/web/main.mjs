@@ -1,11 +1,11 @@
-import {ParticleEngine} from "./particles.mjs";
+import {ParticleEngine,resolveEffect} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
 import {loadVisionTracker} from "./vision.mjs";
 
 const el = id => document.getElementById(id);
 const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
 const stage = el("stage");
-const settings = {effect:"attraction", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
+const settings = {effect:"auto", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
 const palettes = {
   aurora:["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"],
   ember:["#ffdf91","#ffb65c","#fb923c","#f97316","#f43f5e","#fda4af","#fee2e2","#facc15"],
@@ -73,9 +73,10 @@ function tick(now) {
   const dt=last===null ? 1/60 : Math.min(0.05,Math.max(0,(now-last)/1000));
   last=now;
   const t=engine.time;
-  const tracked=camera.sample(now,width,height,settings.effect);
+  const effect=resolveEffect(settings.effect,t);
+  const tracked=camera.sample(now,width,height,effect);
   const sources=tracked.length?tracked:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
-  engine.step(dt,sources,settings.effect,settings.force);
+  engine.step(dt,sources,effect,settings.force);
   paint(false,dt);
   frame=requestAnimationFrame(tick);
 }

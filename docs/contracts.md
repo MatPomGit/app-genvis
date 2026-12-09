@@ -21,3 +21,7 @@ Klatki i landmarki są przejściowe, bez zapisu i transmisji. Eksport danych pom
 ## Kontrakt E6
 
 `faceSources(result)`: pozycja głowy z punktów 10/152/234/454; dwa niezależne środki tęczówek 468 i 473. Są to lustrzane współrzędne obrazu, nie pomiar gaze na ekranie. `poseSources(result)`: tułów, barki, łokcie, kolana i zapasowa głowa; visibility >= 0.5. `silhouetteSources(mask)`: do sześciu centroidów foreground z próbkowania maski 18 × 24, próg 0.65; bez utrwalania maski i bez pełnego odwzorowania sylwetki. `VisionTracker.detectSources(video,now,effect)`: maksymalnie jedno wywołanie modelu na klatkę, niezależne bufory punktów z TTL 350 ms, adaptacja wag do efektu i dostępnych detekcji, łączna waga <= 4. Wynik zawiera tylko x, y, weight i active; bez etykiet rodzaju źródła w UI. Wszystkie trzy detektory ładowane po kliknięciu kamery, z degradacją do dostępnych modeli; brak kalibracji gaze. 
+
+## Automatyczny wybór efektu
+
+`resolveEffect(selection, elapsedSeconds)`: cztery istniejące identyfikatory wybierane cyklicznie co AUTO_EFFECT_SECONDS = 20 s symulacji dla selection=auto; jawny poprawny identyfikator pozostaje stały. Ujemny lub nieskończony czas jest traktowany jak zero. Ta sama wartość zasila fuzję i fizykę. Domyślnie selektor i suwaki są zwinięte; użytkownik może otworzyć ustawienia zaawansowane, wybrać efekt i wrócić do Auto. Zegar symulacji zatrzymuje się podczas pauzy; reset zeruje zegar. 

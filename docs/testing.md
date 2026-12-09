@@ -39,3 +39,7 @@ Dowód E3: https://github.com/MatPomGit/app-genvis/actions/runs/48398859870 (HEA
 ## E6 automatyczna fuzja
 
 Testy Node w tests/web/vision.test.mjs: osobne pozycje obu tęczówek i głowy, filtr widoczności pozy, centroidy maski, wybór wag wg efektu, ograniczenie sumy wag i brak redundantnej głowy, round robin, TTL i awaria modelu. Test realnych zasobów wymaga inicjalizacji wszystkich trzech modeli i wykonania inferencji na pustych klatkach. Brak detekcji na pustej klatce jest kontrolą negatywną, nie dowodem skuteczności detekcji osoby, jakości maski lub dokładności spojrzenia. 
+
+## Domyślny tryb Auto
+
+Test jednostkowy sprawdza granice czasowe, powtarzalność cyklu i ręczne nadpisanie; Chromium sprawdza domyślnie zwinięty panel, ukrycie selektora, dostępność przycisku kamery, rozwinięcie i ponowne zwinięcie. Test nie jest pomiarem jakości wizualnej przejść. 

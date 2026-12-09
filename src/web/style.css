@@ -23,3 +23,8 @@ header{align-items:center;flex-wrap:wrap}
 header button{pointer-events:auto;font-size:12px;padding:6px 9px}
 #webcam{position:absolute;right:12px;bottom:12px;width:min(24%,180px);height:auto;transform:scaleX(-1);border:1px solid #49566b;border-radius:6px;pointer-events:none}
 .preview{justify-content:flex-start;align-items:center}
+
+#advanced{border-top:1px solid #303949;border-bottom:1px solid #303949;padding:10px 0}
+#advanced summary{cursor:pointer;font-size:13px;color:#cbd5e1}
+#advanced summary:focus-visible{outline:2px solid #67e8f9}
+.advanced-controls{display:flex;flex-direction:column;gap:10px;padding-top:12px}

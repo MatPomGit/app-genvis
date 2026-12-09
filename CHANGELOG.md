@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: domyślny automatyczny cykl czterech efektów, ręczne ustawienia w zwiniętym panelu zaawansowanym.
+
 - 2026-12-09: E6.0 dodaje automatyczną, zależną od efektu fuzję dłoni, ciała, głowy, dwóch tęczówek i zgrubnej sylwetki z maski pozy. Bez wyboru źródeł w UI; jawna zgoda kamery pozostaje.
 
 - 2026-12-09: E5.0 przygotowuje izolowany kandydat GitHub Pages z dokładną listą plików i hashami zasobów, testami gotowego artefaktu pod ścieżką projektu i zachowaniem blokady publikacji.

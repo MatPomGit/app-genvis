@@ -1,10 +1,18 @@
 /** Browser-independent simulation. Positions in CSS px, velocities in px/s, dt in s. */
 export const EFFECTS = Object.freeze(["attraction", "repulsion", "vortex", "flow"]);
+export const AUTO_EFFECT_SECONDS = 20;
 export const MAX_PARTICLES = 5000;
 export const MAX_SPEED = 420;
 export const MAX_DT = 0.05;
 const finite = (n, fallback) => Number.isFinite(n) ? n : fallback;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+
+/** Automatic selection uses simulation time; manual selections stay fixed. */
+export function resolveEffect(selection, elapsedSeconds) {
+  if (EFFECTS.includes(selection)) return selection;
+  const elapsed = Math.max(0, finite(elapsedSeconds, 0));
+  return EFFECTS[Math.floor(elapsed / AUTO_EFFECT_SECONDS) % EFFECTS.length];
+}
 
 export function seededRandom(seed) {
   let state = seed >>> 0;
