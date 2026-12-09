@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E4.0 optymalizuje gorącą pętlę fizyki: współczynniki źródeł raz na krok, bufor siły, szybki dystans euklidesowy i kwadratowy limit prędkości. Dodano regresje względem poprzednich wzorów; zachowano funkcje i jakość.
+
 - 2026-12-09: E4.0 dodaje diagnostykę CSP bez zapisu payloadów, negatywne testy bramki publikacji i ręczny workflow Pages z domyślnie zablokowaną dystrybucją.
 
 - 2026-12-09: E6.0 rozszerza testy rzeczywistego GUI, syntetycznej kamery, raport czasu klatki, ograniczoną kontrolę Resource Timing i opcjonalne dodatnie kontrole na lokalnych zatwierdzonych obrazach.
