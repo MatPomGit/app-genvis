@@ -134,3 +134,8 @@ export class CameraController{
     return this.hands.map(p=>({...p,x:p.x*width,y:p.y*height}));
   }
 }
+
+/** Autostart only once on initial visible page; explicit user actions remain separate. */
+export function shouldAutoStartCamera({paused,hidden,search=""}){
+  return !paused&&!hidden&&new URLSearchParams(search).get("camera")!=="off";
+}

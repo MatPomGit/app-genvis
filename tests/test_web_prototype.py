@@ -41,7 +41,7 @@ class WebPrototypeTests(unittest.TestCase):
             shutil.copytree(source, root / "app-genvis")
             # Same-origin test harness, outside the application artifact.
             (root / "smoke.html").write_text("""<!doctype html><meta charset="utf-8">
-<body data-result="pending"><iframe id="app" src="./app-genvis/"
+<body data-result="pending"><iframe id="app" src="./app-genvis/?camera=off"
 width="800" height="600"></iframe><script>
 const frame=document.getElementById('app');
 frame.addEventListener('load',()=>{

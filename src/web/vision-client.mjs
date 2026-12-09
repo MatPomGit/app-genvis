@@ -6,13 +6,22 @@ export class WorkerVisionTracker{
   constructor(worker,models,capture=video=>createImageBitmap(video)){
     this.worker=worker;this.capture=capture;this.models=models;this.tasks=[];
     this.executionMode="worker";this.closed=false;this.failed=false;this.pending=null;
-    this.serial=0;this.completed=0;this.diagnosticsEnabled=true;this.epoch=0;
+    this.serial=0;this.completed=0;this.diagnosticsEnabled=true;this.epoch=0;this.captureFailures=0;
     worker.onmessage=({data})=>{
       if(this.closed)return;
       if(data.type==="fatal"){this.failed=true;return;}
-      if(data.type!=="result"||data.id!==this.pending?.id)return;
-      this.pending=null;this.completed++;
-      this.tasks=data.tasks.map(t=>({...t,landmarks:this.diagnosticsEnabled&&data.epoch===this.epoch?t.landmarks:[]}));
+      if(data.id!==this.pending?.id)return;
+      if(data.type==="recovering"){
+        this.pending.timeout=15000;this.tasks=[];return;
+      }
+      if(data.type!=="result")return;
+      this.pending=null;this.completed++;this.captureFailures=0;
+      if(data.reset)this.tasks=[];
+      for(const task of data.tasks){
+        const value={...task,landmarks:this.diagnosticsEnabled&&data.epoch===this.epoch?task.landmarks:[]};
+        const index=this.tasks.findIndex(t=>t.kind===task.kind);
+        if(index<0)this.tasks.push(value);else this.tasks[index]=value;
+      }
     };
     worker.onerror=()=>{this.failed=true;};
     worker.onmessageerror=()=>{this.failed=true;};
@@ -26,18 +35,23 @@ export class WorkerVisionTracker{
   }
   detectSources(video,now,effect){
     if(this.closed||this.failed)throw Error("Vision worker unavailable");
-    if(this.pending&&now-this.pending.now>3000)throw Error("Vision worker timed out");
+    if(this.pending&&now-this.pending.now>(this.pending.timeout??3000))throw Error("Vision worker timed out");
     if(!this.pending){
       const job={id:++this.serial,now,epoch:this.epoch,diagnostics:this.diagnosticsEnabled};
       this.pending=job;
       Promise.resolve().then(()=>this.closed?null:this.capture(video)).then(bitmap=>{
-        if(!bitmap){if(this.pending===job)this.pending=null;return;}
+        if(!bitmap){this.captureFailed(job);return;}
         if(this.closed||this.pending!==job){bitmap.close();return;}
         try{this.worker.postMessage({type:"frame",...job,bitmap},[bitmap]);}
         catch{bitmap.close();this.failed=true;}
-      }).catch(()=>{if(this.pending===job)this.pending=null;});
+      }).catch(()=>this.captureFailed(job));
     }
     return this.sources(now,effect);
+  }
+  captureFailed(job){
+    if(this.closed||this.pending!==job)return;
+    this.pending=null;
+    if(++this.captureFailures>=3){this.failed=true;this.tasks=[];}
   }
   sources(now,effect){
     const groups={};
@@ -65,7 +79,17 @@ export class WorkerVisionTracker{
   }
 }
 
-export async function loadWorkerVisionTracker(cancelled=()=>false,{preferGPU=true,createWorker=()=>new Worker(new URL("./vision-worker.js",import.meta.url))}={}){
+/** Blob workers inherit the creator's CSP, including connect-src, on static hosts.
+ * Only a fixed, same-origin script URL is embedded; no user-controlled code.
+ */
+export function createCspWorker(){
+  const script=new URL("./vision-worker.js",import.meta.url).href;
+  const source="self.__genvisWorkerBase="+JSON.stringify(script)+";importScripts("+JSON.stringify(script)+");";
+  const url=URL.createObjectURL(new Blob([source],{type:"text/javascript"}));
+  try{return new Worker(url);}finally{URL.revokeObjectURL(url);}
+}
+
+export async function loadWorkerVisionTracker(cancelled=()=>false,{preferGPU=true,createWorker=createCspWorker}={}){
   if(cancelled())return null;
   const worker=createWorker();
   try{
