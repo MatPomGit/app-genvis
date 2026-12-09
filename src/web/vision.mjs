@@ -1,0 +1,129 @@
+import {handSources,loadVisionTasks} from "./hands.mjs";
+
+const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+function center(points,indices,weight,kind,minVisibility=0){
+  const selected=indices.map(i=>points?.[i]);
+  if(!selected.every(p=>valid(p)&&(p.visibility??1)>=minVisibility))return [];
+  const x=1-selected.reduce((s,p)=>s+p.x,0)/selected.length;
+  const y=selected.reduce((s,p)=>s+p.y,0)/selected.length;
+  if(x<0||x>1||y<0||y>1)return [];
+  return [{x,y,weight,kind,active:true}];
+}
+export function faceSources(result){
+  const points=result?.faceLandmarks?.[0];
+  if(!points||points.length<478)return [];
+  return [
+    ...center(points,[10,152,234,454],0.7,"head"),
+    ...center(points,[468],0.22,"eye"),
+    ...center(points,[473],0.22,"eye")
+  ];
+}
+export function poseSources(result){
+  const p=result?.landmarks?.[0];
+  if(!p||p.length<33)return [];
+  return [
+    ...center(p,[11,12,23,24],0.8,"body",0.5),
+    ...[11,12,13,14,25,26].flatMap(i=>center(p,[i],0.23,"body",0.5)),
+    ...center(p,[0,7,8],0.45,"pose-head",0.5)
+  ];
+}
+/** A bounded, coarse representation of visible foreground, not a stored image. */
+export function silhouetteSources(mask){
+  if(!mask||!Number.isInteger(mask.width)||!Number.isInteger(mask.height)||mask.width<1||mask.height<1)return [];
+  const data=mask.getAsFloat32Array();
+  const result=[];
+  // Six regional centroids, calculated from an 18 x 24 sampling grid.
+  for(let row=0;row<3;row++)for(let col=0;col<2;col++){
+    let sx=0,sy=0,n=0;
+    for(let j=0;j<8;j++)for(let i=0;i<9;i++){
+      const x=(col*9+i+0.5)/18,y=(row*8+j+0.5)/24;
+      const value=data[Math.floor(y*mask.height)*mask.width+Math.floor(x*mask.width)];
+      if(value>=0.65){sx+=x;sy+=y;n++;}
+    }
+    if(n>=4)result.push({x:1-sx/n,y:sy/n,weight:0.23,kind:"silhouette",active:true});
+  }
+  return result;
+}
+const factors={
+  attraction:{hand:1,head:0.75,eye:0.7,body:0.55,silhouette:0.45},
+  repulsion:{hand:0.9,head:0.6,eye:0.4,body:0.8,silhouette:1.2},
+  vortex:{hand:1,head:1.1,eye:1,body:0.6,silhouette:0.4},
+  flow:{hand:0.65,head:0.75,eye:0.5,body:1.15,silhouette:1}
+};
+/** Automatic, effect-dependent fusion; source labels never reach the UI. */
+export function fuseSources(groups,effect="attraction"){
+  const face=groups.face??[];
+  const items=[...(groups.hand??[]),...face,...(groups.pose??[]).filter(p=>p.kind!=="pose-head"||!face.some(q=>q.kind==="head")),...(groups.silhouette??[])];
+  const weights=factors[effect]??factors.attraction;
+  const output=items.filter(p=>p.active&&valid(p)&&Number.isFinite(p.weight)&&p.weight>0)
+    .map(p=>({...p,weight:clamp(p.weight*(weights[p.kind==="pose-head"?"head":p.kind]??1),0,2)}));
+  const sum=output.reduce((s,p)=>s+p.weight,0);
+  const scale=sum>4?4/sum:1;
+  return output.map(({kind,...p})=>({...p,weight:p.weight*scale}));
+}
+/** One synchronous inference per new frame; stale observations expire. */
+export class VisionTracker{
+  constructor(models){
+    this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[]}));
+    this.cursor=0;
+  }
+  detectSources(video,now,effect){
+    for(let i=0;i<this.tasks.length;i++){
+      const index=(this.cursor+i)%this.tasks.length;
+      const task=this.tasks[index];
+      if(!task.detector||task.frame===video.currentTime||now-task.at<task.period)continue;
+      this.cursor=(index+1)%this.tasks.length;
+      task.frame=video.currentTime;task.at=now;
+      try{
+        if(task.kind==="pose"){
+          task.detector.detectForVideo(video,now,result=>{
+            task.points=poseSources(result);
+            task.silhouette=silhouetteSources(result.segmentationMasks?.[0]);
+          });
+        }else{
+          const result=task.detector.detectForVideo(video,now);
+          task.points=task.kind==="hand"?handSources(result.landmarks,video.videoWidth/video.videoHeight).map(p=>({...p,kind:"hand"})):faceSources(result);
+        }
+      }catch{
+        task.points=[];task.silhouette=[];
+        try{task.detector.close();}catch{}
+        task.detector=null;
+      }
+      break;
+    }
+    if(!this.tasks.some(t=>t.detector))throw Error("No vision models available");
+    const groups={};
+    for(const t of this.tasks)if(t.detector&&now-t.at<=350){
+      groups[t.kind]=t.points;
+      if(t.kind==="pose")groups.silhouette=t.silhouette;
+    }
+    return fuseSources(groups,effect);
+  }
+  close(){
+    for(const t of this.tasks){
+      try{t.detector?.close();}catch{}
+      t.detector=null;t.points=[];t.silhouette=[];
+    }
+  }
+}
+
+export async function loadVisionTracker(){
+  const {api,vision,root}=await loadVisionTasks();
+  const models={};
+  const specs=[
+    ["hand",api.HandLandmarker,"hand_landmarker.task",{numHands:2}],
+    ["face",api.FaceLandmarker,"face_landmarker.task",{numFaces:1,outputFaceBlendshapes:false,outputFacialTransformationMatrixes:false}],
+    ["pose",api.PoseLandmarker,"pose_landmarker_lite.task",{numPoses:1,outputSegmentationMasks:true}]
+  ];
+  for(const [kind,Model,file,options] of specs){
+    try{
+      models[kind]=await Model.createFromOptions(vision,{
+        baseOptions:{modelAssetPath:new URL(file,root).href,delegate:"CPU"},
+        runningMode:"VIDEO",...options
+      });
+    }catch{/* Other locally available sources remain usable. */}
+  }
+  if(!Object.keys(models).length)throw Error("No local vision models available");
+  return new VisionTracker(models);
+}

@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {faceSources,poseSources,silhouetteSources,fuseSources,VisionTracker} from "../../src/web/vision.mjs";
+const face=Array.from({length:478},()=>({x:0.4,y:0.4}));
+face[468]={x:0.3,y:0.35};face[473]={x:0.5,y:0.36};
+const pose=Array.from({length:33},()=>({x:0.4,y:0.6,visibility:1}));
+test("face yields independent head and two iris centers, not gaze coordinates",()=>{
+  const result=faceSources({faceLandmarks:[face]});
+  assert.deepEqual(result.map(p=>p.kind),["head","eye","eye"]);
+  assert.equal(result[1].x,0.7);assert.equal(result[2].x,0.5);
+  assert.deepEqual(faceSources({faceLandmarks:[]}),[]);
+});
+test("pose confidence and coarse silhouette",()=>{
+  assert.equal(poseSources({landmarks:[pose]}).length,8);
+  assert.deepEqual(poseSources({landmarks:[pose.map(p=>({...p,visibility:0.1}))]}),[]);
+  assert.equal(silhouetteSources({width:8,height:8,getAsFloat32Array:()=>new Float32Array(64).fill(1)}).length,6);
+  assert.deepEqual(silhouetteSources({width:8,height:8,getAsFloat32Array:()=>new Float32Array(64)}),[]);
+});
+test("automatic selection uses effect, avoids duplicate head, limits total force",()=>{
+  const groups={face:faceSources({faceLandmarks:[face]}),pose:poseSources({landmarks:[pose]}),hand:[{x:0.1,y:0.2,weight:1.8,kind:"hand",active:true}]};
+  const a=fuseSources(groups,"attraction"),b=fuseSources(groups,"flow");
+  assert.equal(a.length,11);assert.notDeepEqual(a,b);
+  assert.ok(a.reduce((s,p)=>s+p.weight,0)<=4.000001);
+  assert.ok(a.every(p=>!("kind" in p)));
+  assert.equal(fuseSources({pose:groups.pose}).length,8);
+  assert.deepEqual(fuseSources({}),[]);
+});
+test("round robin uses one detector per call, expires stale data and isolates failure",()=>{
+  let calls=0,closed=0;
+  const detector=result=>({detectForVideo(){calls++;return result;},close(){closed++;}});
+  const tracker=new VisionTracker({hand:detector({landmarks:[]}),face:detector({faceLandmarks:[face]}),pose:{detectForVideo(v,t,cb){calls++;cb({landmarks:[pose]});},close(){closed++;}}});
+  const video={currentTime:1,videoWidth:640,videoHeight:480};
+  assert.deepEqual(tracker.detectSources(video,0,"flow"),[]);
+  video.currentTime++;assert.equal(tracker.detectSources(video,40,"flow").length,3);
+  video.currentTime++;assert.equal(tracker.detectSources(video,80,"flow").length,10);
+  assert.equal(calls,3);
+  tracker.tasks[0].detector.detectForVideo=()=>{throw Error("synthetic")};
+  video.currentTime++;assert.equal(tracker.detectSources(video,120,"flow").length,10);
+  assert.equal(closed,1);
+  // No new frame for either remaining task, so stale points expire.
+  tracker.tasks.forEach(t=>{t.frame=video.currentTime});
+  assert.deepEqual(tracker.detectSources(video,500,"flow"),[]);
+  tracker.close();assert.equal(closed,3);
+});

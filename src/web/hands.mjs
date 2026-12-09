@@ -14,10 +14,14 @@ export function handSources(landmarks,aspect=1){
     return [{x:clamp(x,0,1),y:clamp(y,0,1),weight:1+0.8*(1-clamp(pinch,0,1)),active:true}];
   });
 }
-export async function loadHandLandmarker(){
+export async function loadVisionTasks(){
   const root=new URL("./vendor/",import.meta.url);
-  const {FilesetResolver,HandLandmarker}=await import(new URL("vision_bundle.mjs",root).href);
-  const vision=await FilesetResolver.forVisionTasks(new URL("wasm/",root).href.replace(/\/$/,""));
+  const api=await import(new URL("vision_bundle.mjs",root).href);
+  const vision=await api.FilesetResolver.forVisionTasks(new URL("wasm/",root).href.replace(/\/$/,""));
+  return {api,vision,root};
+}
+export async function loadHandLandmarker(){
+  const {api:{HandLandmarker},vision,root}=await loadVisionTasks();
   return HandLandmarker.createFromOptions(vision,{
     baseOptions:{modelAssetPath:new URL("hand_landmarker.task",root).href,delegate:"CPU"},
     runningMode:"VIDEO",numHands:2,minHandDetectionConfidence:0.5,
@@ -43,7 +47,7 @@ export class CameraController{
   async start(){
     if(this.state==="starting"||this.state==="active")return;
     const token=++this.generation;
-    this.setState("starting","Ładowanie lokalnego modelu…");
+    this.setState("starting","Przygotowanie kamery…");
     try{
       const detector=await this.createDetector();
       if(token!==this.generation){detector.close();return;}
@@ -61,22 +65,26 @@ export class CameraController{
       this.video.srcObject=stream;
       await this.video.play();
       if(token!==this.generation)return;
-      this.setState("active","Kamera aktywna · szukanie dłoni");
+      this.setState("active","Kamera aktywna");
     }catch(error){
       if(token!==this.generation)return;
       this.release();
       const denied=error?.name==="NotAllowedError"||error?.name==="PermissionDeniedError";
-      this.setState("error",denied?"Brak zgody na kamerę · tryb kursora":"Kamera lub lokalny model niedostępne · tryb kursora");
+      this.setState("error",denied?"Brak zgody na kamerę · tryb kursora":"Kamera niedostępna · tryb kursora");
     }
   }
-  sample(now,width,height){
+  sample(now,width,height,effect="attraction"){
     if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
     if(now-this.lastInference>250)this.hands=[];
-    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=1000/20){
+    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?1000/30:1000/20)){
       this.lastFrame=this.video.currentTime;
       try{
-        const result=this.detector.detectForVideo(this.video,now);
-        this.hands=handSources(result.landmarks,this.video.videoWidth/this.video.videoHeight);
+        if(this.detector.detectSources){
+          this.hands=this.detector.detectSources(this.video,now,effect);
+        }else{
+          const result=this.detector.detectForVideo(this.video,now);
+          this.hands=handSources(result.landmarks,this.video.videoWidth/this.video.videoHeight);
+        }
         this.lastInference=now;
       }catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     }

@@ -31,22 +31,26 @@ class MediaPipeAssetTests(unittest.TestCase):
                 '<!doctype html><meta charset="utf-8">'+policy.group(0)+
                 '<body data-result="pending"><script type="module" src="./smoke.mjs"></script>',
                 encoding="utf-8")
-            (app/"smoke.mjs").write_text("""import {loadHandLandmarker} from './hands.mjs';
+            (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
 try {
   if(!window.isSecureContext)throw Error("secure context required");
   const response=await fetch("./");
   if(!response.ok||!(await response.text()).includes("GenVis Studio"))throw Error("project root index missing");
   const wasm=await fetch("./vendor/wasm/vision_wasm_internal.wasm");
   if(!wasm.ok||!wasm.headers.get("content-type").includes("application/wasm"))throw Error("WASM MIME");
-  const detector=await loadHandLandmarker();
+  const detector=await loadVisionTracker();
+  if(detector.tasks.length!==3)throw Error('not all three models loaded');
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
   canvas.getContext('2d').fillRect(0,0,320,240);
   try {
     const timestamp=performance.now();
-    for(let i=0;i<3;i++){
-      const result=detector.detectForVideo(canvas,timestamp+i*50);
-      if(!Array.isArray(result.landmarks)||result.landmarks.length!==0)throw Error('unexpected blank-frame landmarks');
+    for(let i=0;i<6;i++){
+      canvas.currentTime=i;canvas.videoWidth=320;canvas.videoHeight=240;
+      const result=detector.detectSources(canvas,timestamp+i*150,'flow');
+      if(!Array.isArray(result)||result.length!==0)throw Error('unexpected blank-frame sources');
+      if(detector.tasks.some(t=>!t.detector))throw Error('model inference failed');
     }
+    if(detector.tasks.some(t=>!Number.isFinite(t.at)))throw Error('model not exercised');
     const blocked=new Promise((resolve,reject)=>{
       const timer=setTimeout(()=>reject(Error('missing CSP violation')),3000);
       document.addEventListener('securitypolicyviolation',event=>{

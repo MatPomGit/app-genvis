@@ -1,5 +1,6 @@
 import {ParticleEngine} from "./particles.mjs";
 import {CameraController} from "./hands.mjs";
+import {loadVisionTracker} from "./vision.mjs";
 
 const el = id => document.getElementById(id);
 const canvas = el("canvas"), ctx = canvas.getContext("2d", {alpha:false});
@@ -17,7 +18,7 @@ let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null
 let width = 1, height = 1;
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
-const camera=new CameraController({video,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
+const camera=new CameraController({video,createDetector:loadVisionTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
   cameraMessage=message||"Tryb kursora";
   cameraButton.textContent=state==="starting"?"Anuluj":state==="active"?"Wyłącz kamerę":"Włącz kamerę";
   cameraButton.setAttribute("aria-pressed",String(state==="active"));
@@ -72,12 +73,8 @@ function tick(now) {
   const dt=last===null ? 1/60 : Math.min(0.05,Math.max(0,(now-last)/1000));
   last=now;
   const t=engine.time;
-  const hands=camera.sample(now,width,height);
-  if(camera.state==="active"){
-    const message=hands.length?"Kamera · dłonie: "+hands.length:"Kamera aktywna · szukanie dłoni";
-    if(message!==cameraMessage){cameraMessage=message;el("status").textContent=message;}
-  }
-  const sources=hands.length?hands:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
+  const tracked=camera.sample(now,width,height,settings.effect);
+  const sources=tracked.length?tracked:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
   engine.step(dt,sources,settings.effect,settings.force);
   paint(false,dt);
   frame=requestAnimationFrame(tick);
