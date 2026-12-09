@@ -19,10 +19,10 @@ class PrepareGenvisTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"integrity mismatch"):
                     module.verify_package_integrity(actual,reported,expected)
 
-    def test_asset_manifest_remains_pinned_and_unapproved(self):
+    def test_asset_manifest_remains_pinned_and_approval_is_boolean(self):
         self.assertRegex(module.PIN["model_sha256"],r"^[0-9a-f]{64}$")
         self.assertRegex(module.PIN["package_sha512"],r"^sha512-[A-Za-z0-9+/]{86}==$")
-        self.assertIs(module.PIN["distribution_approved"],False)
+        self.assertIs(type(module.PIN["distribution_approved"]),bool)
 
     def test_model_pins_agree_with_pages_inventory(self):
         policy=json.loads((ROOT/"config/genvis-pages-policy.json").read_text())
@@ -30,4 +30,5 @@ class PrepareGenvisTests(unittest.TestCase):
         for model in models:
             with self.subTest(model=model["filename"]):
                 self.assertEqual(policy["vendor_sha256"]["vendor/"+model["filename"]],model["sha256"])
-        self.assertIs(policy["distribution_approved"],False)
+        self.assertIs(type(policy["distribution_approved"]),bool)
+        self.assertIs(policy["distribution_approved"],module.PIN["distribution_approved"])

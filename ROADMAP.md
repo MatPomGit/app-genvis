@@ -60,3 +60,5 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 | 1.0.0 | Stabilna aplikacja, test fizycznej kamery i osobno autoryzowana publikacja |
 
 Wersje są propozycją zakresu, nie deklaracją wydanych pakietów. Kolejność po MVP zależy od wyników testów i realnego wykorzystania.
+
+E4 gotowości Pages: diagnostyka zdarzeń CSP i ręczny workflow z bramką exact SHA; wynik wymaga CI. Prawa dystrybucyjne, walidacja fizyczna, niezależny review oraz autoryzacja i runtime HTTPS pozostają otwarte.

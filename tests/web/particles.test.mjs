@@ -76,3 +76,52 @@ test("adaptive particle quality respects target, floor and recovery hysteresis",
   q.setTarget(100);for(let i=0;i<100;i++)q.observe(40,100);
   assert.equal(q.count,100);
 });
+
+// Pre-optimization formula: independent numerical oracle for finite CSS coordinates.
+function referenceForce(effect,x,y,sources,time,strength){
+  let ax=Math.cos(y*0.012+time*0.6)*32,ay=Math.sin(x*0.012-time*0.7)*32;
+  if(effect==="flow"){ax*=3;ay*=3;}
+  for(const s of sources){
+    if(!s.active||!Number.isFinite(s.x)||!Number.isFinite(s.y))continue;
+    const dx=s.x-x,dy=s.y-y,r=Math.hypot(dx,dy);
+    if(r<0.001)continue;
+    const weight=Math.min(2,Math.max(0,Number.isFinite(s.weight)?s.weight:1));
+    const k=strength*weight*500/(1+r/160);
+    const fx=dx/r*k,fy=dy/r*k;
+    switch(effect){
+      case "repulsion":ax-=fx;ay-=fy;break;
+      case "vortex":ax+=-fy+0.12*fx;ay+=fx+0.12*fy;break;
+      case "flow":ax+=-fy*0.55;ay+=fx*0.55;break;
+      default:ax+=fx;ay+=fy;
+    }
+  }
+  return [ax,ay];
+}
+test("optimized force matches original formula across all effects and source weights",()=>{
+  const sources=[
+    ...Array.from({length:18},(_,i)=>({x:i*107,y:i*53,weight:i/7,active:true})),
+    {x:0,y:0,active:true,weight:NaN},{x:0.0001,y:0,active:true},
+    {x:0.001,y:0,active:true},{x:1e160,y:1e160,active:true},
+    {x:50,y:50,active:false},{x:Infinity,y:0,active:true}
+  ];
+  for(const effect of EFFECTS)for(const strength of [0,1.2,3])for(const [x,y] of [[0,0],[1,1],[540,960],[1920,1080]]){
+    const actual=fieldForce(effect,x,y,sources,1.7,strength);
+    const expected=referenceForce(effect,x,y,sources,1.7,strength);
+    actual.forEach((v,i)=>assert.ok(Math.abs(v-expected[i])<1e-9,JSON.stringify({effect,x,y,actual,expected})));
+  }
+});
+test("optimized simulation preserves one-step reference physics with 18 sources",()=>{
+  const sources=Array.from({length:18},(_,i)=>({x:i*23,y:i*9,weight:i/9,active:true}));
+  for(const effect of EFFECTS){
+    const engine=new ParticleEngine(640,480,100,42),dt=1/60;
+    const expected=engine.particles.map(p=>{
+      const [ax,ay]=referenceForce(effect,p.x,p.y,sources,dt,3);
+      let vx=ax*dt*Math.exp(-1.5*dt),vy=ay*dt*Math.exp(-1.5*dt);
+      const speed=Math.hypot(vx,vy);
+      if(speed>MAX_SPEED){vx*=MAX_SPEED/speed;vy*=MAX_SPEED/speed;}
+      return {x:((p.x+vx*dt)%640+640)%640,y:((p.y+vy*dt)%480+480)%480,vx,vy};
+    });
+    engine.step(dt,sources,effect,3);
+    engine.particles.forEach((p,i)=>{for(const key of ["x","y","vx","vy"])assert.ok(Math.abs(p[key]-expected[i][key])<1e-9);});
+  }
+});

@@ -22,17 +22,29 @@ export function seededRandom(seed) {
   };
 }
 
-export function fieldForce(effect, x, y, sources, time, strength) {
+// Validate sources and compute invariant coefficients once per simulation step.
+function prepareSources(sources, strength) {
+  const prepared = [];
+  for (const source of sources) {
+    if (!source.active || !Number.isFinite(source.x) || !Number.isFinite(source.y)) continue;
+    const weight = clamp(finite(source.weight,1),0,2);
+    prepared.push({x:source.x,y:source.y,k:strength * weight * 500});
+  }
+  return prepared;
+}
+
+function fieldForcePrepared(effect, x, y, sources, time, out) {
   let ax = Math.cos(y * 0.012 + time * 0.6) * 32;
   let ay = Math.sin(x * 0.012 - time * 0.7) * 32;
   if (effect === "flow") { ax *= 3; ay *= 3; }
   for (const source of sources) {
-    if (!source.active || !Number.isFinite(source.x) || !Number.isFinite(source.y)) continue;
     const dx = source.x - x, dy = source.y - y;
-    const r = Math.hypot(dx, dy);
+    const squared = dx*dx + dy*dy;
+    if (squared < 0.000001) continue;
+    // CSS-pixel distances are safe to square; preserve hypot for overflow.
+    const r = Number.isFinite(squared) ? Math.sqrt(squared) : Math.hypot(dx,dy);
     if (r < 0.001) continue;
-    const weight = clamp(finite(source.weight,1),0,2);
-    const k = strength * weight * 500 / (1 + r / 160);
+    const k = source.k / (1 + r / 160);
     const fx = dx / r * k, fy = dy / r * k;
     switch (effect) {
       case "repulsion": ax -= fx; ay -= fy; break;
@@ -41,7 +53,12 @@ export function fieldForce(effect, x, y, sources, time, strength) {
       default: ax += fx; ay += fy;
     }
   }
-  return [ax, ay];
+  out[0] = ax; out[1] = ay;
+  return out;
+}
+
+export function fieldForce(effect, x, y, sources, time, strength) {
+  return fieldForcePrepared(effect,x,y,prepareSources(sources,strength),time,[0,0]);
 }
 
 export class ParticleEngine {
@@ -81,15 +98,20 @@ export class ParticleEngine {
     effect = EFFECTS.includes(effect) ? effect : "attraction";
     strength = clamp(finite(strength, 1.2), 0, 3);
     const drag = Math.exp(-1.5 * dt);
+    const prepared = prepareSources(sources,strength);
+    const force = [0,0];
     for (const p of this.particles) {
-      if (![p.x,p.y,p.vx,p.vy].every(Number.isFinite)) {
+      if (!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.vx)||!Number.isFinite(p.vy)) {
         Object.assign(p, this.createParticle());
       }
-      const [ax, ay] = fieldForce(effect, p.x, p.y, sources, this.time, strength);
+      const [ax, ay] = fieldForcePrepared(effect,p.x,p.y,prepared,this.time,force);
       p.vx = (p.vx + ax * dt) * drag;
       p.vy = (p.vy + ay * dt) * drag;
-      const speed = Math.hypot(p.vx, p.vy);
-      if (speed > MAX_SPEED) { p.vx *= MAX_SPEED/speed; p.vy *= MAX_SPEED/speed; }
+      const speedSquared = p.vx*p.vx + p.vy*p.vy;
+      if (speedSquared > MAX_SPEED*MAX_SPEED) {
+        const speed = Number.isFinite(speedSquared) ? Math.sqrt(speedSquared) : Math.hypot(p.vx,p.vy);
+        p.vx *= MAX_SPEED/speed; p.vy *= MAX_SPEED/speed;
+      }
       p.px = p.x; p.py = p.y;
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < 0 || p.x >= this.width || p.y < 0 || p.y >= this.height) {

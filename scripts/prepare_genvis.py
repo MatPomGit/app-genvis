@@ -98,7 +98,7 @@ def prepare():
         model_hash=PIN["model_sha256"]
         report={"package":PIN["package"],"version":PIN["version"],"package_integrity":actual,
                 "model_url":PIN["model_url"],"model_sha256":model_hash,
-                "distribution_approved":False,"files":{str(p.relative_to(app)):digest(p).hex()
+                "distribution_approved":PIN["distribution_approved"] is True,"files":{str(p.relative_to(app)):digest(p).hex()
                     for p in sorted(app.rglob("*")) if p.is_file()}}
         (app/"asset-report.json").write_text(json.dumps(report,indent=2)+"\n")
         app.rename(DEST)

@@ -41,7 +41,7 @@ class MediaPipeAssetTests(unittest.TestCase):
             self.assertNotEqual(harness_policy,policy.group(0))
             (app/"smoke.html").write_text(
                 '<!doctype html><meta charset="utf-8">'+harness_policy+
-                '<body data-result="pending" data-positive="'+("1" if fixtures else "0")+'"><script type="module" src="./smoke.mjs"></script>',
+                '<body data-result="pending" data-positive="'+("1" if fixtures else "0")+'" data-long-privacy="'+("1" if os.environ.get("GENVIS_LONG_PRIVACY")=="1" else "0")+'"><script type="module" src="./smoke.mjs"></script>',
                 encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadVisionTracker} from './vision.mjs';
 import {CameraController} from './hands.mjs';
@@ -155,11 +155,30 @@ try {
     await wait(()=>button.getAttribute('aria-pressed')==='false'&&videoUI.srcObject===null,'UI camera stopped');
     assert(active.every(t=>t.readyState==='ended'),'UI leaked track');
   };
-  const blockedRequests=[];
-  d.addEventListener('securitypolicyviolation',e=>blockedRequests.push(e.effectiveDirective));
+  // Record only origin/scheme and source basename; never query strings or payloads.
+  const blockedRequests=new Map();
+  function safeTarget(value){
+    if(['inline','eval','wasm-eval','self',''].includes(value))return value||'unknown';
+    try{const u=new URL(value);return ['http:','https:','ws:','wss:'].includes(u.protocol)?u.origin:u.protocol;}
+    catch{return 'unknown';}
+  }
+  d.addEventListener('securitypolicyviolation',e=>{
+    let source=safeTarget(e.sourceFile);
+    try{const u=new URL(e.sourceFile);if(u.origin===location.origin)source=u.pathname.split('/').pop()||'document';}catch{}
+    const key=JSON.stringify({directive:e.effectiveDirective,target:safeTarget(e.blockedURI),source,disposition:e.disposition});
+    blockedRequests.set(key,(blockedRequests.get(key)??0)+1);
+  });
   w.performance.setResourceTimingBufferSize(1000);
   assert(button.getAttribute('aria-pressed')==='false'&&videoUI.hidden,'UI initially private');
   let active=await start();
+  // Verify the live page guard, including a Request object, before timing.
+  for(const input of ['https://odml.pa.googleapis.com/v1/log',new w.Request('https://odml.pa.googleapis.com/v1/log',{method:'POST',body:'synthetic'})]){
+    let rejected=false;
+    try{await w.fetch(input);}catch(e){rejected=e instanceof w.TypeError&&e.message.includes('usage logging blocked by GenVis');}
+    assert(rejected,'telemetry fetch guard missing');
+  }
+  const local=await w.fetch('./vendor/hand_landmarker.task');
+  assert(local.ok,'same-origin model fetch broken');
   const frames=[];
   await new Promise(resolve=>{
     let last=null;
@@ -194,11 +213,20 @@ try {
     await wait(()=>d.getElementById('status').textContent.includes('Brak zgody'),'UI refusal fallback');
     assert(videoUI.srcObject===null&&button.getAttribute('aria-pressed')==='false','UI refusal cleanup');
   }finally{media.getUserMedia=original;}
-  active=await start();button.click();await stopped(active);
+  active=await start();
+  // Optional sustained synthetic check covers the upstream 60-second logging tick.
+  if(document.body.dataset.longPrivacy==='1'){
+    await new Promise(r=>setTimeout(r,65000));
+    assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'camera stopped during sustained privacy test');
+  }
+  button.click();await stopped(active);
+  await new Promise(r=>setTimeout(r,200));
+  const telemetryCsp=[...blockedRequests.entries()].filter(([key])=>JSON.parse(key).target==='https://odml.pa.googleapis.com').reduce((n,[,count])=>n+count,0);
+  assert(telemetryCsp===0,'telemetry reached native CSP boundary');
   const resources=w.performance.getEntriesByType('resource').map(e=>new URL(e.name));
   const external=resources.filter(u=>u.origin!==location.origin);
   assert(external.length===0,'unexpected external resource: '+external.map(u=>u.origin).join(', '));
-  document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:blockedRequests.length,positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
+  document.body.dataset.metrics=JSON.stringify({...metrics,resource_count:resources.length,csp_violations:[...blockedRequests.values()].reduce((a,b)=>a+b,0),csp_details:[...blockedRequests.entries()].sort((a,b)=>b[1]-a[1]).slice(0,20).map(([key,count])=>({...JSON.parse(key),count})),telemetry_csp_violations:telemetryCsp,telemetry_fetch_guard:'PASS',sustained_privacy:document.body.dataset.longPrivacy==='1'?'PASS':'NOT_RUN',positive_controls:document.body.dataset.positive==='1'?'PASS':'NOT_RUN'});
   iframe.remove();
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
@@ -238,7 +266,7 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                             f"http://127.0.0.1:{server.server_port}/app-genvis/smoke.html"],
                             stdout=log,stderr=log)
                         try:
-                            received=completed.wait(120)
+                            received=completed.wait(180 if os.environ.get("GENVIS_LONG_PRIVACY")=="1" else 120)
                         finally:
                             browser.terminate()
                             try:
@@ -255,6 +283,10 @@ await fetch('/__genvis_result',{method:'POST',body:JSON.stringify({result:docume
                     self.assertEqual(report["result"],"pass",str(report)+diagnostics)
                     metrics=json.loads(report["metrics"])
                     self.assertGreater(metrics["observed_raf_fps"],0)
+                    self.assertEqual(metrics["telemetry_fetch_guard"],"PASS")
+                    self.assertEqual(metrics["telemetry_csp_violations"],0)
+                    self.assertEqual(metrics["sustained_privacy"],"PASS" if os.environ.get("GENVIS_LONG_PRIVACY")=="1" else "NOT_RUN")
+                    self.assertLessEqual(sum(item["count"] for item in metrics["csp_details"]),metrics["csp_violations"])
                     print("GENVIS_SYNTHETIC_METRICS "+json.dumps(metrics,sort_keys=True),flush=True)
                 finally:
                     server.shutdown();thread.join(timeout=5)

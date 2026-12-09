@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handSources,CameraController} from "../../src/web/hands.mjs";
+import {handSources,CameraController,guardVisionFetch} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
@@ -84,4 +84,27 @@ test("cancelled initialization is serialized with restart",async()=>{
   finish({close(){},detectForVideo(){throw Error("stale");}});
   await Promise.all([first,second]);assert.equal(started,2);
   assert.equal(f.camera.state,"active");f.camera.stop();
+});
+
+test("usage logging guard rejects exact Google origin without forwarding or reading body",async()=>{
+  const calls=[];
+  const native=function(...args){calls.push({receiver:this,args});return Promise.resolve("native");};
+  const guard=guardVisionFetch(native,"https://genvis.example/app-genvis/");
+  const endpoint="https://odml.pa.googleapis.com/v1/log";
+  const request=new Request(endpoint,{method:"POST",body:"synthetic"});
+  for(const input of [endpoint,new URL(endpoint),request,"https://ODML.PA.GOOGLEAPIS.COM:443/v1/log"]){
+    await assert.rejects(guard(input),/usage logging blocked/);
+  }
+  assert.equal(request.bodyUsed,false);
+  assert.equal(calls.length,0);
+  const receiver={fetch:guard},init={method:"GET"};
+  for(const input of ["./vendor/hand_landmarker.task","https://odml.pa.googleapis.com.example.invalid/v1/log","https://other.invalid/", "http://["]){
+    assert.equal(await receiver.fetch(input,init),"native");
+    assert.equal(calls.at(-1).receiver,receiver);
+    assert.deepEqual(calls.at(-1).args,[input,init]);
+  }
+  const sameOrigin=new Request("https://genvis.example/app-genvis/vendor/vision_bundle.mjs");
+  await receiver.fetch(sameOrigin);
+  assert.equal(calls.at(-1).args[0],sameOrigin);
+  assert.equal(calls.at(-1).args.length,1);
 });

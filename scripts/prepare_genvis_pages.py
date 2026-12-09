@@ -88,7 +88,7 @@ def prepare(source, prepared, legal_root, destination, policy=POLICY):
 
 def main():
     hashes = prepare(ROOT/"src/web", ROOT/"build/genvis", ROOT, ROOT/"build/genvis-pages")
-    report = {"schema_version":1,"distribution_approved":False,"files":hashes}
+    report = {"schema_version":1,"distribution_approved":POLICY["distribution_approved"] is True,"files":hashes}
     # Intentionally outside the static candidate.
     (ROOT/"build/genvis-pages-manifest.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))

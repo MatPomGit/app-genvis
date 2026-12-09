@@ -55,9 +55,10 @@ jobs:
         run: python scripts/prepare_genvis.py
       - name: Assemble and verify local GitHub Pages candidate
         run: python scripts/prepare_genvis_pages.py
-      - name: Test real MediaPipe on synthetic canvas
+      - name: Test real MediaPipe and sustained synthetic privacy
         env:
           GENVIS_REAL_ASSETS: '1'
+          GENVIS_LONG_PRIVACY: '1'
         run: python -m unittest discover -s tests -p test_web_assets.py -v
       - name: Smoke test assembled Pages application
         env:
