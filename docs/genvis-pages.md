@@ -23,3 +23,5 @@ Kandydat zawiera wyłącznie jawnie wymienione pliki frontendowe, LICENSE/NOTICE
 **Blokery:** distribution_approved pozostaje false. Wersja i hash nie dowodzą licencji. Brak administracyjnej weryfikacji konfiguracji Pages, niezależnej recenzji, rzeczywistego HTTPS i fizycznej kamery. [Polityka szablonu](pages.md) pozostaje w mocy.
 
 Workflow używa wyłącznie GitHub-hosted CI, uploaduje tylko build/genvis-pages (retencja 1 dzień) i ma osobny job wdrożeniowy. Publikacja po merge nie jest automatyczna. Samo przygotowanie workflow nie oznacza zatwierdzenia wyjątku od polityki szablonu. Operator musi zatwierdzić dokładny SHA dopiero po przejściu wszystkich bramek. Status administracyjny i ręczny dispatch pozostają NOT_RUN.
+
+Raporty build odzwierciedlają deklarację flagi w przypiętej konfiguracji; nie nadają autoryzacji. Testy wymuszają typ bool i zgodność obu flag, a preflight odrzuca false, brak zgody i niespójny SHA. Bieżące wartości pozostają false; przyszła zmiana wymaga oddzielnej, udokumentowanej decyzji.
