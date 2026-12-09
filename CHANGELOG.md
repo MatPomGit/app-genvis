@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: domyślny run.sh uruchamia właściwy frontend GenVis zamiast przykładowego CLI. Lokalny cache przypiętych modeli, serwer loopback, automatyczne otwarcie przeglądarki i tryb bez kamery.
+
 - 2026-12-09: E4.0 dodaje wąski guard fetch dla telemetrii MediaPipe, niezależny od CSP, regresję w Node i Chromium oraz opcjonalny test długiej sesji. Zasoby vendor bez zmian.
 
 - 2026-12-09: E4.0 optymalizuje gorącą pętlę fizyki: współczynniki źródeł raz na krok, bufor siły, szybki dystans euklidesowy i kwadratowy limit prędkości. Dodano regresje względem poprzednich wzorów; zachowano funkcje i jakość.

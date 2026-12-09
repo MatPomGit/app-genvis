@@ -62,3 +62,5 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 Wersje są propozycją zakresu, nie deklaracją wydanych pakietów. Kolejność po MVP zależy od wyników testów i realnego wykorzystania.
 
 E4 gotowości Pages: diagnostyka zdarzeń CSP i ręczny workflow z bramką exact SHA; wynik wymaga CI. Prawa dystrybucyjne, walidacja fizyczna, niezależny review oraz autoryzacja i runtime HTTPS pozostają otwarte.
+
+CI 48418719217 potwierdził syntetyczny guard telemetrii i sesję 65 s (0 CSP). PR #5 scalono do main 1e0bbfc2a02e36f202a346c3ea60cfe12c9de7bb; dowód main podlega odczytowi. Dodano lokalny launcher realnego frontendu; jego weryfikacja pozostaje otwarta. Brak autoryzowanego Pages i dowodów fizycznej kamery.
