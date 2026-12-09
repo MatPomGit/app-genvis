@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-09: E4.0 dodaje wąski guard fetch dla telemetrii MediaPipe, niezależny od CSP, regresję w Node i Chromium oraz opcjonalny test długiej sesji. Zasoby vendor bez zmian.
+
 - 2026-12-09: E4.0 optymalizuje gorącą pętlę fizyki: współczynniki źródeł raz na krok, bufor siły, szybki dystans euklidesowy i kwadratowy limit prędkości. Dodano regresje względem poprzednich wzorów; zachowano funkcje i jakość.
 
 - 2026-12-09: E4.0 dodaje diagnostykę CSP bez zapisu payloadów, negatywne testy bramki publikacji i ręczny workflow Pages z domyślnie zablokowaną dystrybucją.

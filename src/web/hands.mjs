@@ -14,7 +14,27 @@ export function handSources(landmarks,aspect=1){
     return [{x:clamp(x,0,1),y:clamp(y,0,1),weight:1+0.8*(1-clamp(pinch,0,1)),active:true}];
   });
 }
+const telemetryOrigin="https://odml.pa.googleapis.com";
+// Page-scoped defense in depth. CSP remains the independent network boundary.
+export function guardVisionFetch(nativeFetch,base){
+  return function(input,init){
+    let origin;
+    try{
+      const value=input!==null&&typeof input==="object"&&typeof input.url==="string"?input.url:input;
+      origin=new URL(value,base).origin;
+    }catch{/* Preserve the native fetch handling of malformed inputs. */}
+    if(origin===telemetryOrigin)return Promise.reject(new TypeError("MediaPipe usage logging blocked by GenVis"));
+    return Reflect.apply(nativeFetch,this,arguments);
+  };
+}
+let fetchGuardInstalled=false;
+function installVisionFetchGuard(){
+  if(fetchGuardInstalled)return;
+  globalThis.fetch=guardVisionFetch(globalThis.fetch,globalThis.location.href);
+  fetchGuardInstalled=true;
+}
 export async function loadVisionTasks(){
+  installVisionFetchGuard();
   const root=new URL("./vendor/",import.meta.url);
   const api=await import(new URL("vision_bundle.mjs",root).href);
   const vision=await api.FilesetResolver.forVisionTasks(new URL("wasm/",root).href.replace(/\/$/,""));
