@@ -4,12 +4,13 @@ import {handSources,CameraController} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
-  const track={stop(){stopped++;},addEventListener(){}};
+  let onEnded;
+  const track={readyState:"live",stop(){stopped++;},addEventListener(type,fn){if(type==="ended")onEnded=fn;}};
   const stream={getTracks:()=>[track]};
   const video={readyState:2,currentTime:1,videoWidth:640,videoHeight:480,srcObject:null,pause(){},async play(){}};
   const detector={detectForVideo(v,t){calls.push(t);return {landmarks:[hand(),hand(.7,.5)]};},close(){closed++;}};
   const camera=new CameraController({video,requestStream:async()=>stream,createDetector:async()=>detector});
-  return {camera,video,stream,detector,calls,stopped:()=>stopped,closed:()=>closed};
+  return {camera,video,stream,detector,track,calls,end:()=>onEnded?.(),stopped:()=>stopped,closed:()=>closed};
 }
 test("two mirrored sources, pinch weight and invalid data",()=>{
   const result=handSources([hand(),hand(.7,.5),hand()],4/3);
@@ -44,4 +45,32 @@ test("cancellation during model initialization closes late detector",async()=>{
   const f=fake();let resolve;f.camera.createDetector=()=>new Promise(r=>{resolve=r;});
   const pending=f.camera.start();f.camera.stop();resolve(f.detector);await pending;
   assert.equal(f.camera.state,"idle");assert.equal(f.closed(),1);assert.equal(f.stopped(),0);
+});
+
+test("lost hand and invalid timestamps do not keep stale interaction",async()=>{
+  const f=fake();await f.camera.start();assert.equal(f.camera.sample(100,100,100).length,2);
+  assert.deepEqual(f.camera.sample(NaN,100,100),[]);
+  assert.deepEqual(f.camera.sample(90,100,100),[]);
+  f.video.currentTime=2;f.detector.detectForVideo=()=>({landmarks:[]});
+  assert.deepEqual(f.camera.sample(160,100,100),[]);
+  f.camera.stop();
+});
+test("ended track, playback error and pre-ended stream release detector",async()=>{
+  const f=fake();await f.camera.start();f.end();
+  assert.equal(f.camera.state,"idle");assert.equal(f.stopped(),1);assert.equal(f.closed(),1);
+  const g=fake();g.video.play=async()=>{throw Error("playback")};await g.camera.start();
+  assert.equal(g.camera.state,"error");assert.equal(g.stopped(),1);assert.equal(g.closed(),1);
+  const j=fake();j.track.readyState="ended";await j.camera.start();
+  assert.equal(j.camera.state,"idle");assert.equal(j.stopped(),1);assert.equal(j.closed(),1);
+});
+test("restart after cancellation does not resurrect an earlier stream",async()=>{
+  const f=fake();let resolve;
+  f.camera.requestStream=()=>new Promise(r=>{resolve=r;});
+  const first=f.camera.start();await Promise.resolve();f.camera.stop();
+  const next=fake();f.camera.createDetector=async()=>next.detector;
+  f.camera.requestStream=async()=>next.stream;
+  await f.camera.start();resolve(f.stream);await first;
+  assert.equal(f.camera.state,"active");assert.equal(f.video.srcObject,next.stream);
+  assert.equal(f.stopped(),1);assert.equal(next.stopped(),0);
+  f.camera.stop();assert.equal(next.stopped(),1);assert.equal(next.closed(),1);
 });

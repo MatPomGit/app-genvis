@@ -21,6 +21,12 @@ def digest(path: Path, algorithm="sha256"):
         return hashlib.file_digest(stream, algorithm).digest()
 
 
+def verify_package_integrity(actual: str, reported: str, pinned: str):
+    """The registry's self-reported digest alone is insufficient."""
+    if not pinned or actual != reported or actual != pinned:
+        raise ValueError("npm package integrity mismatch")
+
+
 def extract_file(archive, member, destination):
     info = archive.getmember(member)
     if not info.isfile() or not 0 < info.size <= 64 * 1024 * 1024:
@@ -51,8 +57,7 @@ def prepare():
             raise ValueError("Unexpected package identity")
         package = work / Path(metadata["filename"]).name
         actual = "sha512-" + base64.b64encode(digest(package, "sha512")).decode()
-        if actual != metadata.get("integrity") or (PIN["package_sha512"] and actual != PIN["package_sha512"]):
-            raise ValueError("npm package integrity mismatch")
+        verify_package_integrity(actual, metadata.get("integrity"), PIN["package_sha512"])
         with tarfile.open(package, "r:gz") as archive:
             manifest = json.load(archive.extractfile("package/package.json"))
             if manifest.get("name") != PIN["package"] or manifest.get("version") != PIN["version"]:

@@ -26,7 +26,8 @@ const camera=new CameraController({video,requestStream:options=>navigator.mediaD
 }});
 cameraButton.addEventListener("click",()=>{
   if(camera.state==="active"||camera.state==="starting"){camera.stop();return;}
-  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){el("status").textContent="Kamera wymaga HTTPS lub localhost";return;}
+  if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){cameraMessage="Kamera wymaga HTTPS lub localhost";syncAnimation();return;}
+  if(paused){paused=false;syncAnimation();}
   void camera.start();
 });
 preview.addEventListener("change",()=>{video.hidden=camera.state!=="active"||!preview.checked;});
@@ -120,7 +121,7 @@ for (const name of ["count","force","trail","size"]) {
 for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
   settings[name]=el(name).value;if(paused)paint(true);
 });
-el("pause").addEventListener("click",()=>{paused=!paused;syncAnimation();});
+el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
 el("reset").addEventListener("click",()=>{engine.reset(settings.count);pointer.active=false;paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{

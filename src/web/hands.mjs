@@ -55,6 +55,9 @@ export class CameraController{
       for(const track of stream.getTracks())track.addEventListener("ended",()=>{
         if(token===this.generation)this.stop("Kamera odłączona · tryb kursora");
       },{once:true});
+      if(stream.getTracks().some(track=>track.readyState==="ended")){
+        this.stop("Kamera odłączona · tryb kursora");return;
+      }
       this.video.srcObject=stream;
       await this.video.play();
       if(token!==this.generation)return;
@@ -67,8 +70,9 @@ export class CameraController{
     }
   }
   sample(now,width,height){
-    if(this.state!=="active")return [];
-    if(this.video.readyState>=2&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=1000/20){
+    if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
+    if(now-this.lastInference>250)this.hands=[];
+    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=1000/20){
       this.lastFrame=this.video.currentTime;
       try{
         const result=this.detector.detectForVideo(this.video,now);

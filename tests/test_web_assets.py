@@ -3,6 +3,7 @@ from __future__ import annotations
 import functools
 import http.server
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -22,18 +23,39 @@ class MediaPipeAssetTests(unittest.TestCase):
             root=Path(tmp)
             app=root/"app"
             shutil.copytree(ROOT/"build/genvis",app)
-            (app/"smoke.html").write_text("""<!doctype html><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self'; worker-src 'none'">
-<body data-result="pending"><script type="module" src="./smoke.mjs"></script>
-""")
+            # Exercise the actual application's CSP, not a duplicate policy.
+            html=(app/"index.html").read_text(encoding="utf-8")
+            policy=re.search(r'<meta http-equiv="Content-Security-Policy" content="[^"]+">',html)
+            self.assertIsNotNone(policy)
+            (app/"smoke.html").write_text(
+                '<!doctype html><meta charset="utf-8">'+policy.group(0)+
+                '<body data-result="pending"><script type="module" src="./smoke.mjs"></script>',
+                encoding="utf-8")
             (app/"smoke.mjs").write_text("""import {loadHandLandmarker} from './hands.mjs';
 try {
   const detector=await loadHandLandmarker();
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
   canvas.getContext('2d').fillRect(0,0,320,240);
-  const result=detector.detectForVideo(canvas,performance.now());
-  if(!Array.isArray(result.landmarks))throw Error('invalid landmarks');
-  detector.close();
+  try {
+    const timestamp=performance.now();
+    for(let i=0;i<3;i++){
+      const result=detector.detectForVideo(canvas,timestamp+i*50);
+      if(!Array.isArray(result.landmarks)||result.landmarks.length!==0)throw Error('unexpected blank-frame landmarks');
+    }
+    const blocked=new Promise((resolve,reject)=>{
+      const timer=setTimeout(()=>reject(Error('missing CSP violation')),3000);
+      document.addEventListener('securitypolicyviolation',event=>{
+        if(event.effectiveDirective==='connect-src'&&event.blockedURI.includes('genvis-test.invalid')){
+          clearTimeout(timer);resolve();
+        }
+      });
+    });
+    const request=fetch('https://genvis-test.invalid/probe').then(
+      ()=>{throw Error('external request unexpectedly allowed')},
+      ()=>{}
+    );
+    await Promise.all([blocked,request]);
+  } finally {detector.close();}
   document.body.dataset.result='pass';
 }catch(e){document.body.dataset.result='fail';document.body.textContent=String(e)}
 """)
@@ -42,7 +64,8 @@ try {
                 thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start()
                 try:
                     result=subprocess.run([chrome,"--headless","--no-sandbox","--disable-dev-shm-usage",
-                        "--disable-background-networking","--no-first-run",
+                        "--disable-background-networking","--no-first-run","--no-proxy-server",
+                        "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
                         f"--user-data-dir={root/'profile'}","--virtual-time-budget=30000","--dump-dom",
                         f"http://127.0.0.1:{server.server_port}/app/smoke.html"],
                         capture_output=True,text=True,timeout=90)

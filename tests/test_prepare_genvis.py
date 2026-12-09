@@ -1,0 +1,24 @@
+"""Supply-chain regressions with synthetic hashes; no network access."""
+import importlib.util
+from pathlib import Path
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+spec=importlib.util.spec_from_file_location("prepare_genvis",ROOT/"scripts/prepare_genvis.py")
+module=importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+class PrepareGenvisTests(unittest.TestCase):
+    def test_digest_pin_is_mandatory(self):
+        pin="sha512-"+("A"*88)
+        module.verify_package_integrity(pin,pin,pin)
+        for actual,reported,expected in [(pin,pin,None),(pin,pin,""),("changed",pin,pin),(pin,"changed",pin),(pin,pin,"changed")]:
+            with self.subTest(actual=actual,reported=reported,expected=expected):
+                with self.assertRaisesRegex(ValueError,"integrity mismatch"):
+                    module.verify_package_integrity(actual,reported,expected)
+
+    def test_asset_manifest_remains_pinned_and_unapproved(self):
+        self.assertRegex(module.PIN["model_sha256"],r"^[0-9a-f]{64}$")
+        self.assertRegex(module.PIN["package_sha512"],r"^sha512-[A-Za-z0-9+/]{86}==$")
+        self.assertIs(module.PIN["distribution_approved"],False)
