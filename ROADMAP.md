@@ -12,7 +12,7 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 ## M1 Architektura
 
 - [x] M1.1 Walidacja struktury przechodzi (E4; aktualny HEAD podlega ponownej kontroli) | evidence: https://github.com/MatPomGit/app-genvis/actions/runs/48400035652
-- [x] M1.2 Udokumentowano kontrakty, właścicieli, przypięte zależności MediaPipe i status integracji LIB | evidence: https://github.com/MatPomGit/app-genvis/blob/9c024c6dab8cde364180c055fa6e2aa9d4648352/docs/dependencies.md
+- [x] M1.2 Udokumentowano kontrakty, właścicieli, przypięte zależności MediaPipe i status integracji LIB | evidence: https://github.com/MatPomGit/app-genvis/actions/runs/48400035652
 
 ## M2 MVP
 
