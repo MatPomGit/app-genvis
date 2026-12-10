@@ -34,10 +34,10 @@ Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowan
 
 Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego pola; utrata detekcji uruchamia fallback. Pinch po przerwie dłuższej od TTL rozpoczyna świeżą detekcję.
 
-0.5.0: wybierz Network w zaawansowanym panelu, sprawdź połączenia i ruch; Balanced przywraca domyślną konfigurację Auto. Ręczne suwaki oznaczają Custom. Nagłówek podaje procent skali bufora. Benchmark: node --test tests/web/particles.test.mjs, rekord GENVIS_CORE_BENCHMARK zawiera mean/p95 w ms, 30 próbek po 12 rozgrzewkowych, osiem efektów dla 1400 i 5000 cząsteczek, 14/18 źródeł. CI wypisuje JSON. To koszt rdzenia i generacji grafu, nie FPS renderera ani latencja kamery.
+0.5.0: wybierz Network w zaawansowanym panelu, sprawdź połączenia i ruch; Balanced przywraca domyślną konfigurację Auto. Ręczne suwaki oznaczają Custom. Nagłówek podaje procent skali bufora. Benchmark: node --test tests/web/particles.test.mjs, rekord GENVIS_CORE_BENCHMARK zawiera mean/median/p95 w ms, 180 klatek rozgrzewki, 60 par bloków po 4 klatki, osiem efektów dla 200/850/1400/5000 cząsteczek, 14/18 źródeł. CI wypisuje JSON. To koszt rdzenia i generacji grafu, nie FPS renderera ani latencja kamery.
 
 Naprawa publikacji 2026-12-10: po udokumentowanym audycie obecnych pinów jedyna flaga distribution_approved ma wartość true. Run workflow z main pozostaje bez parametrów. Przy zmianie pinów ponów ocenę; nie edytuj hashy ani CSP w celu obejścia błędu.
 
 0.5.1: przesuń dłoń z lewej na prawą stronę, a następnie wyjdź z kadru. Skupiska podążają za obserwacjami, po wygaśnięciu przechodzą do spokojnej grafiki. Nagłówek podaje efekt i tryb. Przy wyłączonej kamerze sprawdź to samo kursorem. Zrzut z 0.5.0 dokumentuje 38 FPS CPU; fizyczna walidacja poprawki pozostaje otwarta.
 
-0.5.2: benchmark porównuje baseline_mean_ms z mean_ms i raportuje speedup dla każdego trybu. Zachowuje się widoczność grafiki w trybie spoczynku; kontury nadal wygasają z TTL.
+0.5.3: benchmark porównuje baseline_mean_ms z mean_ms i baseline_median_ms z median_ms; raportuje speedup i median_speedup. P95 dotyczy średnich blokowych, a nie pojedynczych klatek. Zachowuje się widoczność grafiki w trybie spoczynku; kontury nadal wygasają z TTL.

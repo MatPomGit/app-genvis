@@ -46,4 +46,4 @@ E4 po E7: step(dt,sources,effect,strength) przyjmuje dotychczasową tablicę lub
 
 0.5.1: stepTracked(dt,sources,effect,strength) przyjmuje tablicę lub callback per efekt. Używa aktualnych obserwacji jako lokalnych celów; p.x/y ograniczone do obszaru Canvas; bez źródła tracking=false, neutralna grafika i zegar pozostają aktywne. Przy ponownym wejściu lub dużej zmianie celu pozycja i poprzednia pozycja są wyrównane. clearTracking() unieważnia przypisanie. Benchmark mierzy stepTracked; step pozostaje referencją historyczną.
 
-0.5.2: geometria prekomputowana przy zmianie liczności; posortowane kwantyle i skumulowane wagi dają dokładny przydział O(N+M) per efekt. stepIdle nie korzysta z danych detekcji.
+0.5.2/0.5.3: kwantyle i wagi dają przydział O(N+M) na efekt. Jeden aktywny efekt integruje cele bez buforów; wiele korzysta z akumulacji. stepIdle bez danych detekcji.
