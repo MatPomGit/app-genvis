@@ -138,10 +138,10 @@ test("adaptive rendering bounds pixel count and reacts to moderate sustained loa
   q.resetWindow();assert.equal(q.fps,null);
 });
 
-test("seven modes, distinct new forces and automatic cycle",()=>{
-  assert.equal(EFFECTS.length,7);
+test("eight modes, distinct new forces and automatic cycle",()=>{
+  assert.equal(EFFECTS.length,8);
   const a=fieldForce("attraction",50,50,source,0,1);
-  for(const effect of ["gravity","light-painting","particle-hands"])assert.notDeepEqual(fieldForce(effect,50,50,source,0,1),a);
+  for(const effect of ["gravity","light-painting","particle-hands","particle-network"])assert.notDeepEqual(fieldForce(effect,50,50,source,0,1),a);
   const left=fieldForce("particle-hands",48,50,[{x:50,y:50,active:true},{x:200,y:50,active:true}],0,1);
   assert.deepEqual(left,fieldForce("particle-hands",48,50,[{x:50,y:50,active:true}],0,1));
 });
@@ -199,4 +199,68 @@ test("transition mixes each live geometry, including interrupted and automatic s
   check("light-painting");assert.ok(e.particles[0].vx>0,"old attraction must not reverse when geometry switches");
   check(resolveEffect("auto",4*AUTO_EFFECT_SECONDS));
   lost=true;check("particle-hands");
+});
+
+test("network grid emits unique local links with bounded dense-scene work",async()=>{
+  const {networkLinks}=await import("../../src/web/particles.mjs");
+  const points=[{x:0,y:0},{x:10,y:0},{x:75,y:0},{x:500,y:0}];
+  const result=networkLinks(points,72,3);
+  assert.deepEqual(result.links.map(x=>x.join(":")).sort(),["0:1","1:2"]);
+  const dense=Array.from({length:5000},()=>({x:10,y:10}));
+  const d=networkLinks(dense,72,3);
+  assert.ok(d.links.length>0&&d.links.length<=dense.length*3);
+  assert.equal(new Set(d.links.flat()).size,dense.length);
+  assert.ok(d.checks<=dense.length*32);
+  assert.equal(new Set(d.links.map(x=>x.join(":"))).size,d.links.length);
+  assert.deepEqual(networkLinks(dense,72,0),{links:[],checks:0});
+  assert.deepEqual(networkLinks(points,72,3),result);
+});
+test("presets use valid values and immutable palettes",async()=>{
+  const {PRESETS,PALETTES}=await import("../../src/web/particles.mjs");
+  assert.equal(Object.keys(PRESETS).length,5);assert.equal(Object.keys(PALETTES).length,6);
+  for(const v of Object.values(PRESETS)){
+    assert.equal(v.schemaVersion,1);
+    assert.ok(v.effect==="auto"||EFFECTS.includes(v.effect));
+    assert.ok(v.count>=100&&v.count<=5000&&v.count%100===0);
+    assert.ok(v.force>=0&&v.force<=3&&v.trail>=0&&v.trail<=.98&&v.size>=.5&&v.size<=4);
+    assert.equal(PALETTES[v.palette].length,8);assert.ok(Object.isFrozen(v));
+  }
+  for(const p of Object.values(PALETTES))assert.ok(p.every(c=>/^#[0-9a-f]{6}$/.test(c)));
+});
+test("adaptive quality reduces pixel and edge budgets and recovers with hysteresis",async()=>{
+  const {AdaptiveQuality}=await import("../../src/web/particles.mjs");
+  const q=new AdaptiveQuality(1400);
+  for(let i=0;i<100;i++)q.observe(40,1400);
+  assert.equal(q.scale,.55);assert.equal(q.linkLimit,1);assert.ok(q.count<1400);
+  for(let i=0;i<65;i++)q.observe(16,1400);
+  assert.equal(q.scale,.55);
+  for(let i=0;i<600;i++)q.observe(16,1400);
+  assert.equal(q.scale,1);assert.equal(q.linkLimit,3);
+  q.setTarget(900);assert.equal(q.count,900);assert.equal(q.scale,1);
+});
+
+test("synthetic core benchmark reports every mode without a timing gate",async()=>{
+  const {networkLinks}=await import("../../src/web/particles.mjs");
+  const cases=[];
+  for(const count of [1400,5000])for(const effect of EFFECTS){
+    const engine=new ParticleEngine(1280,720,count,42);
+    const sources=Array.from({length:effect==="particle-hands"?14:18},(_,i)=>({x:120+i*53,y:180+(i%5)*90,weight:.2,active:true}));
+    const step=()=>{
+      engine.step(1/60,sources,effect,1.2);
+      return effect==="particle-network"?networkLinks(engine.particles):null;
+    };
+    for(let i=0;i<12;i++)step();
+    const times=[];let checks=0,links=0;
+    for(let i=0;i<30;i++){
+      const start=performance.now(),network=step();
+      times.push(performance.now()-start);
+      if(network){checks=Math.max(checks,network.checks);links=Math.max(links,network.links.length);}
+    }
+    times.sort((a,b)=>a-b);
+    const mean=times.reduce((a,b)=>a+b,0)/times.length;
+    cases.push({effect,count,sources:sources.length,frames:times.length,mean_ms:mean,p95_ms:times[Math.ceil(times.length*.95)-1],max_links:links,max_checks:checks});
+    assert.ok(Number.isFinite(mean)&&mean>=0);
+    assert.ok(checks<=32*count&&links<=3*count);
+  }
+  console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
 });

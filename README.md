@@ -1,19 +1,19 @@
 # Generative Vision Studio
 
-**app-genvis | 0.3.0 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
+**app-genvis | 0.5.0 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
 ## Funkcje prototypu
 
-- Domyślny automatyczny cykl Particle Attraction, Repulsion, Vortex, Flow Field, Gravity, Light Painting i Particle Hands; efekt zmienia się co 20 sekund symulacji.
+- Domyślny automatyczny cykl Particle Attraction, Repulsion, Vortex, Flow Field, Gravity, Light Painting, Particle Hands i Particle Network; efekt zmienia się co 20 sekund symulacji.
 - Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki, głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Automatyczne uruchomienie kamery przy otwarciu widocznej strony, za zgodą przeglądarki; ręczne zatrzymanie i ponowne włączenie. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
 ## Prototyp E6
 
-W `src/web/` znajduje się pierwszy frontend: siedem efektów, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Adapter MediaPipe łączy Hand, Face i Pose Landmarker Lite. Interfejs pokazuje animację oraz podstawowe sterowanie kamerą, pauzą, resetem i pełnym ekranem. Ręczny wybór efektu, suwaki, paleta i podgląd kamery znajdują się w domyślnie zwiniętych ustawieniach zaawansowanych. Wybór Automatyczny przywraca cykl; brak wyboru źródeł. Pozycja tęczówek jest współrzędną obrazu, nie skalibrowanym punktem spojrzenia na ekran. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Uruchom aplikację lokalnie jednym poleceniem:
+W `src/web/` znajduje się pierwszy frontend: osiem efektów, sterowanie kursorem/dotykiem i strzałkami, regulacja parametrów, pauza, reset, pełny ekran. Adapter MediaPipe łączy Hand, Face i Pose Landmarker Lite. Interfejs pokazuje animację oraz podstawowe sterowanie kamerą, pauzą, resetem i pełnym ekranem. Ręczny wybór efektu, suwaki, paleta i podgląd kamery znajdują się w domyślnie zwiniętych ustawieniach zaawansowanych. Wybór Automatyczny przywraca cykl; brak wyboru źródeł. Pozycja tęczówek jest współrzędną obrazu, nie skalibrowanym punktem spojrzenia na ekran. Tryb kamery wymaga lokalnych zasobów modelu i WASM. Uruchom aplikację lokalnie jednym poleceniem:
 
 ```bash
 ./run.sh
@@ -54,4 +54,6 @@ Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szki
 
 Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
 
-Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z histerezą, przejścia sił przez 1,2 s z aktualnymi źródłami każdego pola; pinch wygasa z obserwacją. Gravity dodaje pole opadania i lokalną grawitację; Light Painting korzysta z palca wskazującego, pinch wzmacnia oddziaływanie i smugi są dłuższe; Particle Hands przyciąga do najbliższego punktu dłoni (nadgarstek, opuszki, środek). Przy braku dłoni automatycznie korzysta z pozostałych modalności lub kursora. Parametry mają charakter artystyczny. Testy nowego SHA i rzeczywista kamera pozostają do weryfikacji.
+Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z histerezą, przejścia sił przez 1,2 s z aktualnymi źródłami każdego pola; pinch wygasa z obserwacją. Gravity dodaje pole opadania i lokalną grawitację; Light Painting korzysta z palca wskazującego, pinch wzmacnia oddziaływanie i smugi są dłuższe; Particle Hands przyciąga do najbliższego punktu dłoni (nadgarstek, opuszki, środek). Przy braku dłoni automatycznie korzysta z pozostałych modalności lub kursora. Parametry mają charakter artystyczny. Zakres 0.3.0 scalono; CI main 48592966635 PASS. Fizyczna kamera pozostaje do weryfikacji.
+
+0.4.0–0.5.0: Particle Network łączy pobliskie cząsteczki w promieniu 72 px, reaguje na dotychczasowe źródła i uczestniczy w cyklu Auto. W zwiniętym panelu dostępne są presety Balanced, Calm, Energy, Network i Light oraz sześć palet (Aurora, Ember, Ocean, Neon, Monochrome, Solar). Ręczna zmiana oznacza własne ustawienia. Presety są wbudowane, bez zapisu. Adaptacyjna jakość reguluje liczbę cząsteczek, skalę Canvas (55–100% limitu bazowego) i limit krawędzi. Benchmark rdzenia raportuje czasy dla ośmiu trybów i 1400/5000 cząsteczek; wynik CI kandydata pozostaje do odczytu.

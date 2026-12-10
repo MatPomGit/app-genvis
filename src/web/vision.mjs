@@ -53,7 +53,8 @@ const factors={
   flow:{hand:0.65,head:0.75,eye:0.5,body:1.15,silhouette:1},
   gravity:{hand:0.9,head:0.7,eye:0.3,body:1.2,silhouette:0.8},
   "light-painting":{hand:1.3,head:0.8,eye:0.8,body:0.5,silhouette:0.3},
-  "particle-hands":{hand:1.3,head:0.9,eye:0.5,body:0.9,silhouette:0.8}
+  "particle-hands":{hand:1.3,head:0.9,eye:0.5,body:0.9,silhouette:0.8},
+  "particle-network":{hand:1,head:0.8,eye:0.5,body:1.1,silhouette:0.9}
 };
 /** Automatic, effect-dependent fusion; source labels never reach the UI. */
 export function fuseSources(groups,effect="attraction"){

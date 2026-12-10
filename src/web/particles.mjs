@@ -1,10 +1,25 @@
 /** Browser-independent simulation. Positions in CSS px, velocities in px/s, dt in s. */
-export const EFFECTS = Object.freeze(["attraction", "repulsion", "vortex", "flow", "gravity", "light-painting", "particle-hands"]);
+export const EFFECTS = Object.freeze(["attraction", "repulsion", "vortex", "flow", "gravity", "light-painting", "particle-hands", "particle-network"]);
 export const AUTO_EFFECT_SECONDS = 20;
 export const EFFECT_TRANSITION_SECONDS = 1.2;
 export const MAX_PARTICLES = 5000;
 export const MAX_SPEED = 420;
 export const MAX_DT = 0.05;
+export const PALETTES=Object.freeze({
+  aurora:Object.freeze(["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"]),
+  ember:Object.freeze(["#ffdf91","#ffb65c","#fb923c","#f97316","#f43f5e","#fda4af","#fee2e2","#facc15"]),
+  ocean:Object.freeze(["#d1fae5","#5eead4","#22d3ee","#0891b2","#38bdf8","#60a5fa","#818cf8","#bae6fd"]),
+  neon:Object.freeze(["#f0abfc","#e879f9","#a855f7","#818cf8","#22d3ee","#67e8f9","#bef264","#f472b6"]),
+  monochrome:Object.freeze(["#ffffff","#e5e7eb","#d1d5db","#cbd5e1","#94a3b8","#64748b","#a5b4fc","#f1f5f9"]),
+  solar:Object.freeze(["#fff7ad","#fde047","#fbbf24","#fb923c","#f87171","#fda4af","#f5d0fe","#fef3c7"])
+});
+export const PRESETS=Object.freeze({
+  balanced:Object.freeze({schemaVersion:1,effect:"auto",count:1400,force:1.2,trail:.86,size:1.3,palette:"aurora"}),
+  calm:Object.freeze({schemaVersion:1,effect:"auto",count:900,force:.6,trail:.94,size:1.1,palette:"ocean"}),
+  energy:Object.freeze({schemaVersion:1,effect:"auto",count:2200,force:2,trail:.8,size:1.6,palette:"neon"}),
+  network:Object.freeze({schemaVersion:1,effect:"particle-network",count:1100,force:1,trail:.65,size:1.2,palette:"monochrome"}),
+  light:Object.freeze({schemaVersion:1,effect:"light-painting",count:1400,force:1.6,trail:.98,size:1.8,palette:"solar"})
+});
 const finite = (n, fallback) => Number.isFinite(n) ? n : fallback;
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -40,15 +55,17 @@ function fieldForcePrepared(effect, x, y, sources, time, out) {
   if (effect === "flow") { ax *= 3; ay *= 3; }
   if (effect === "gravity") { ax *= 0.4; ay = ay * 0.4 + 110; }
   if (effect === "light-painting") { ax *= 0.3; ay *= 0.3; }
+  if (effect === "particle-network") { ax *= 1.6; ay *= 1.6; }
   if (effect === "particle-hands") {
     // Attract to the nearest sampled hand point rather than the centroid of all fingers.
     let nearest=null, distance=Infinity;
     for(const s of sources){
-      const d=Math.hypot(s.x-x,s.y-y);
+      const dx=s.x-x,dy=s.y-y;
+      const d=dx*dx+dy*dy;
       if(d<distance){nearest=s;distance=d;}
     }
     if(nearest){
-      const k=nearest.k*0.018/(1+distance/160);
+      const k=nearest.k*0.018/(1+Math.sqrt(distance)/160);
       out[0]=ax*0.2+(nearest.x-x)*k;out[1]=ay*0.2+(nearest.y-y)*k;
       return out;
     }
@@ -68,6 +85,7 @@ function fieldForcePrepared(effect, x, y, sources, time, out) {
       case "flow": ax += -fy * 0.55; ay += fx * 0.55; break;
       case "gravity": { const g=2.2/(1+(r/130)**2);ax+=fx*g;ay+=fy*g;break; }
       case "light-painting": { const brush=3/(1+(r/75)**2);ax+=fx*brush;ay+=fy*brush;break; }
+      case "particle-network": ax+=fx*.55-fy*.35;ay+=fy*.55+fx*.35;break;
       default: ax += fx; ay += fy;
     }
   }
@@ -197,11 +215,50 @@ export class SourceSmoother {
   }
 }
 
+/** Spatial grid. At most 32 candidate checks and 3 edges per new point.
+ * Only earlier points are queried; a rolling 32-point cell sample covers dense scenes.
+ */
+export function networkLinks(particles,radius=72,maxLinks=3){
+  radius=clamp(finite(radius,72),8,160);
+  maxLinks=Math.floor(clamp(finite(maxLinks,3),0,3));
+  const links=[];
+  if(!maxLinks)return {links,checks:0};
+  const cells=new Map(),r2=radius*radius;
+  const key=(x,y)=>x+","+y;
+  let checks=0;
+  for(let i=0;i<particles.length;i++){
+    const p=particles[i];
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    const x=Math.floor(p.x/radius),y=Math.floor(p.y/radius);
+    let budget=32,added=0;
+    for(let dy=-1;dy<=1&&budget&&added<maxLinks;dy++){
+      for(let dx=-1;dx<=1&&budget&&added<maxLinks;dx++){
+        const cell=cells.get(key(x+dx,y+dy));
+        if(!cell)continue;
+        // Visit recent points first, so even dense cells remain connected.
+        for(let k=cell.length-1;k>=0&&budget&&added<maxLinks;k--){
+          budget--;checks++;
+          const j=cell[k],q=particles[j],ddx=q.x-p.x,ddy=q.y-p.y;
+          if(ddx*ddx+ddy*ddy<=r2){links.push([j,i]);added++;}
+        }
+      }
+    }
+    const k=key(x,y);
+    if(!cells.has(k))cells.set(k,[]);
+    const cell=cells.get(k);
+    if(cell.length===32)cell.shift();
+    cell.push(i);
+  }
+  return {links,checks};
+}
+
 /** Local frame-time feedback, no logging or network. Target is a user-selected ceiling. */
 export class AdaptiveQuality {
   constructor(target){this.setTarget(target);}
   resetWindow(){this.elapsed=0;this.frames=0;this.fastWindows=0;this.fps=null;}
-  setTarget(target){this.count=target;this.resetWindow();}
+  setTarget(target){this.count=target;this.level=0;this.resetWindow();}
+  get scale(){return [1,.85,.7,.55][this.level];}
+  get linkLimit(){return [3,2,1,1][this.level];}
   observe(ms,target){
     if(!Number.isFinite(ms)||ms<=0)return this.count;
     // Ignore suspended/background intervals; the visibility handler resets the window.
@@ -214,10 +271,12 @@ export class AdaptiveQuality {
     const floor=Math.min(200,target);
     if(mean>22){
       this.fastWindows=0;
+      this.level=Math.min(3,this.level+1);
       this.count=Math.max(floor,Math.floor(this.count*0.8/50)*50);
     }else if(mean<19){
       if(++this.fastWindows>=3){
         this.count=Math.min(target,this.count+100);
+        this.level=Math.max(0,this.level-1);
         this.fastWindows=0;
       }
     }else this.fastWindows=0;

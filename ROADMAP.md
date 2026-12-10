@@ -49,10 +49,10 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 | Wersja | Zakres planowany |
 | --- | --- |
 | 0.1.0 | Kamera, automatyczna fuzja dłoni, pozy, głowy, tęczówek i centroidów sylwetki, automatyczny cykl Attraction/Repulsion/Vortex/Flow; kursor i podstawowe parametry; stabilizacja |
-| 0.2.0 | Wygładzanie ruchu, gest pinch i przejścia sił; implementacja w kandydacie 0.3.0, CI/review do potwierdzenia |
-| 0.3.0 | Gravity, Light Painting, Particle Hands; implementacja w kandydacie, CI/review do potwierdzenia |
-| 0.4.0 | Particle Network, presety i palety |
-| 0.5.0 | Adaptacyjna jakość i benchmarki |
+| 0.2.0 | Wygładzanie ruchu, gest pinch i przejścia sił; scalone w 0.3.0, CI main 48592966635 PASS |
+| 0.3.0 | Gravity, Light Painting, Particle Hands; PR #10 scalony, CI main 48592966635 PASS |
+| 0.4.0 | Particle Network, pięć presetów i sześć palet; implementacja w kandydacie 0.5.0 |
+| 0.5.0 | Adaptacja liczby, skali i krawędzi oraz benchmark rdzenia; CI/review do potwierdzenia |
 | 0.6.0 | WebGL 2, jeśli Canvas 2D ogranicza wydajność |
 | 0.7.0 | Rozbudowane efekty sylwetki, analiza ruchu obrazu, opcjonalne audio po osobnej zgodzie |
 | 0.8.0 | Eksport PNG i nagrywanie generowanej animacji za zgodą |

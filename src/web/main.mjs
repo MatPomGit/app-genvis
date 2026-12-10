@@ -1,4 +1,4 @@
-import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother,PALETTES,PRESETS,networkLinks} from "./particles.mjs";
 import {CameraController,shouldAutoStartCamera} from "./hands.mjs";
 import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
@@ -22,12 +22,8 @@ function showDiagnostics(now,tracked){
   const message=tracked.length?`Detekcja: dłoń ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0} · punkty siły ${tracked.length}`:"Brak detekcji · aktywny tryb kursora";
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
-const settings = {effect:"auto", count:1400, force:1.2, trail:0.86, size:1.3, palette:"aurora"};
-const palettes = {
-  aurora:["#67e8f9","#38bdf8","#818cf8","#a78bfa","#c084fc","#e879f9","#2dd4bf","#93c5fd"],
-  ember:["#ffdf91","#ffb65c","#fb923c","#f97316","#f43f5e","#fda4af","#fee2e2","#facc15"],
-  ocean:["#d1fae5","#5eead4","#22d3ee","#0891b2","#38bdf8","#60a5fa","#818cf8","#bae6fd"]
-};
+const settings = {...PRESETS.balanced};
+const palettes = PALETTES;
 const bg = "#080b14";
 const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
@@ -35,7 +31,7 @@ const quality = new AdaptiveQuality(settings.count);
 const smoothers = new Map();
 const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
-let width = 1, height = 1;
+let width = 1, height = 1, appliedScale=1;
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
 const camera=new CameraController({video,createDetector:loadPreferredTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
@@ -75,6 +71,19 @@ function paint(clear = false, dt = 1/60) {
   }
   ctx.fillRect(0,0,width,height);
   const palette = palettes[settings.palette];
+  const network=engine.effectWeight("particle-network");
+  let linkCount=0;
+  if(network>0){
+    const {links}=networkLinks(engine.particles,72,quality.linkLimit);
+    linkCount=links.length;
+    ctx.save();ctx.globalAlpha=.24*network;ctx.strokeStyle=palette[0];ctx.lineWidth=.65;ctx.beginPath();
+    for(const [i,j] of links){
+      const a=engine.particles[i],b=engine.particles[j];
+      ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    }
+    ctx.stroke();ctx.restore();
+  }
+  canvas.dataset.links=String(linkCount);
   ctx.lineWidth=settings.size;
   ctx.lineCap="round";
   for(const bucket of colorBuckets)bucket.length=0;
@@ -95,14 +104,19 @@ function resize() {
   pointer.x=pointer.active ? pointer.x*nextW/width : nextW/2;
   pointer.y=pointer.active ? pointer.y*nextH/height : nextH/2;
   width=nextW;height=nextH;
-  const dpr=renderScale(width,height,window.devicePixelRatio || 1);
+  smoothers.clear();
+  engine.resize(width,height);
+  resizeBuffers();
+}
+function resizeBuffers(){
+  appliedScale=quality.scale;
+  const dpr=renderScale(width,height,window.devicePixelRatio || 1)*appliedScale;
   canvas.width=Math.max(1,Math.round(width*dpr));
   canvas.height=Math.max(1,Math.round(height*dpr));
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   overlay.width=canvas.width;overlay.height=canvas.height;
   overlayCtx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
-  diagnosticRenderer.reset();smoothers.clear();
-  engine.resize(width,height);
+  diagnosticRenderer.reset();
   paint(true);
 }
 function tick(now) {
@@ -112,10 +126,11 @@ function tick(now) {
   if(last!==null){
     const count=quality.observe(now-last,settings.count);
     if(count!==engine.particles.length)engine.setCount(count);
+    if(appliedScale!==quality.scale)resizeBuffers();
     if(quality.fps!==null){
       const mode=camera.detector?.executionMode;
       const backend=mode==="worker"?"Worker "+camera.detector.backend:mode==="main"?"CPU": "";
-      const label=Math.round(quality.fps)+" FPS · "+count+" cząst."+(backend?" · "+backend:"");
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"");
       perfInfo.dataset.inference=mode??"";
       perfInfo.dataset.sampled=String(camera.detector?.sampledModels??0);
       if(perfInfo.textContent!==label)perfInfo.textContent=label;
@@ -172,16 +187,29 @@ canvas.addEventListener("blur",()=>{pointer.active=false;});
 for (const name of ["count","force","trail","size"]) {
   el(name).addEventListener("input",()=>{
     settings[name]=Number(el(name).value);
+    el("preset").value="custom";
     el(name+"Value").value=el(name).value;
-    if(name==="count"){quality.setTarget(settings.count);engine.setCount(settings.count);}
+    if(name==="count"){quality.setTarget(settings.count);engine.setCount(settings.count);if(appliedScale!==quality.scale)resizeBuffers();}
     if(paused)paint(true);
   });
 }
 for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
-  settings[name]=el(name).value;if(paused)paint(true);
+  settings[name]=el(name).value;el("preset").value="custom";if(paused)paint(true);
+});
+el("preset").addEventListener("change",()=>{
+  const preset=PRESETS[el("preset").value];
+  if(!preset)return;
+  Object.assign(settings,preset);
+  for(const name of ["count","force","trail","size"]){
+    el(name).value=String(settings[name]);el(name+"Value").value=el(name).value;
+  }
+  el("effect").value=settings.effect;el("palette").value=settings.palette;
+  quality.setTarget(settings.count);engine.setCount(settings.count);
+  if(appliedScale!==quality.scale)resizeBuffers();
+  if(paused)paint(true);
 });
 el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
-el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);smoothers.clear();pointer.active=false;paint(true);});
+el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);smoothers.clear();pointer.active=false;if(appliedScale!==quality.scale)resizeBuffers();else paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{
     if(document.fullscreenElement) await document.exitFullscreen();
