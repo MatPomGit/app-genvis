@@ -175,3 +175,13 @@ test("plain hand controller clears pinch after a stale frame",async()=>{
   assert.equal(f.camera.sample(700,100,100)[0].pinched,false);
   f.camera.stop();
 });
+
+test("busy worker does not consume new camera frame or pretend to refresh inference",async()=>{
+  const f=fake();let calls=0;
+  f.detector.detectSources=()=>{calls++;return [];};f.detector.executionMode="worker";
+  await f.camera.start();f.camera.sample(100,100,100);
+  f.video.currentTime=2;f.detector.pending={id:1};
+  f.camera.sample(160,100,100);assert.equal(calls,1);assert.equal(f.camera.lastInference,100);
+  f.detector.pending=null;f.camera.sample(161,100,100);assert.equal(calls,2);
+  f.camera.stop();
+});

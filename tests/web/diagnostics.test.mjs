@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {diagnosticLandmarks,drawDiagnostics,DiagnosticRenderer} from "../../src/web/diagnostics.mjs";
+import {diagnosticLandmarks,drawDiagnostics,DiagnosticRenderer,visibleEdges} from "../../src/web/diagnostics.mjs";
 
 test("bounded mirrored coordinates and visibility",()=>{
   const hand=Array.from({length:21},()=>({x:.2,y:.4}));
@@ -47,4 +47,13 @@ test("face overlay shows contours and iris centers without hundreds of dots",()=
   const face=diagnosticLandmarks("face",[Array.from({length:478},()=>({x:.5,y:.5}))]);
   drawDiagnostics(ctx,200,100,{face},[]);
   assert.equal(calls.filter(c=>c[0]==="arc").length,2);
+});
+
+test("gross pose edge outliers are omitted and face/hand overlap is simplified",()=>{
+  const pose=Array.from({length:33},(_,i)=>({x:.4+i*.003,y:.4+i*.002}));
+  pose[15]={x:.99,y:.99};
+  const edges=visibleEdges("pose",pose);
+  assert.ok(edges.some(([a,b])=>a===11&&b===12));
+  assert.ok(!edges.some(([a,b])=>a===13&&b===15));
+  assert.ok(!edges.some(([a,b])=>a===0||b===0||b===17||b===19||b===21));
 });

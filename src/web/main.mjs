@@ -14,12 +14,12 @@ function clearDiagnostics(){
   if(!overlay.hidden)overlayCtx.clearRect(0,0,width,height);
   diagnosticRenderer.reset();overlay.hidden=true;trackingInfo.hidden=true;
 }
-function showDiagnostics(now,trackedCount){
+function showDiagnostics(now){
   if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
   diagnosticRenderer.draw(width,height,groups,[]);
-  const status=camera.detector?.status?.(now)??{};
+  const status=camera.trackingStatus(now);
   const label=kind=>{
     const t=status[kind];
     return !t?.available?"niedostępne":t.held?"chwilowa przerwa":t.detected?"wykryto":"oczekiwanie";
@@ -95,6 +95,7 @@ function paint(clear = false, dt = 1/60) {
   if(canvas.dataset.links!==linksLabel)canvas.dataset.links=linksLabel;
   ctx.lineWidth=settings.size;
   ctx.lineCap="round";
+  const maxLength=4+20*light,maxLength2=maxLength*maxLength;
   if(bucketParticles!==engine.particles||bucketCount!==engine.particles.length){
     for(const bucket of colorBuckets)bucket.length=0;
     for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
@@ -104,9 +105,9 @@ function paint(clear = false, dt = 1/60) {
     ctx.strokeStyle=palette[color];
     ctx.beginPath();
     for (const p of colorBuckets[color]) {
-      const dx=p.x-p.px,dy=p.y-p.py,maxLength=4+20*light;
+      const dx=p.x-p.px,dy=p.y-p.py;
       const length2=dx*dx+dy*dy;
-      if(length2>maxLength*maxLength){
+      if(length2>maxLength2){
         const scale=maxLength/Math.sqrt(length2);
         ctx.moveTo(p.x-dx*scale,p.y-dy*scale);
       }else ctx.moveTo(p.px,p.py);
@@ -147,8 +148,8 @@ function tick(now) {
     if(quality.fps!==null){
       const mode=camera.detector?.executionMode;
       const backend=mode==="worker"?"worker "+camera.detector.backend:mode==="main"?"CPU (wątek UI)":"";
-      const cost=camera.detector?.inferenceCost;
-      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"")+(Number.isFinite(cost)&&cost>0?" · model "+Math.round(cost)+" ms":"");
+      const cost=camera.detector?.inferenceCost,response=camera.detector?.responseMs;
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"")+(Number.isFinite(cost)&&cost>0?" · model "+Math.round(cost)+" ms":"")+(Number.isFinite(response)?" · wynik "+Math.round(response)+" ms":"");
       const inference=mode??"",sampledModels=String(camera.detector?.sampledModels??0);
       if(perfInfo.dataset.inference!==inference)perfInfo.dataset.inference=inference;
       if(perfInfo.dataset.sampled!==sampledModels)perfInfo.dataset.sampled=sampledModels;
@@ -165,12 +166,10 @@ function tick(now) {
   const inputChanged=nextInput!==inputKind;
   if(inputChanged)engine.clearTracking();
   inputKind=nextInput;
-  let trackedCount=0;
   const span=Math.hypot(width,height);
   engine.stepTracked(dt,mode=>{
     if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
     const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
-    trackedCount+=points.length;
     return points.length?points:fallback;
   },effect,settings.force);
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
@@ -181,7 +180,7 @@ function tick(now) {
   paint(inputChanged&&engine.tracking,dt);
   const inputLabel=engine.tracking?inputKind:"idle";
   if(canvas.dataset.input!==inputLabel)canvas.dataset.input=inputLabel;
-  showDiagnostics(now,trackedCount);
+  showDiagnostics(now);
   frame=requestAnimationFrame(tick);
 }
 function syncAnimation() {

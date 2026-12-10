@@ -61,7 +61,7 @@ test("cached observations are reweighted and expire without inference",()=>{
   assert.equal(tracker.degraded,true);tracker.close();
 });
 
-test("diagnostics retain only fresh, valid, mirrored geometry and clear on loss, disable, close",()=>{
+test("diagnostics retain fresh valid geometry across brief loss and clear on expiry, disable, close",()=>{
   let result={faceLandmarks:[face]};
   const tracker=new VisionTracker({face:{detectForVideo(){return result;},close(){}}});
   const video={currentTime:1};
@@ -71,7 +71,10 @@ test("diagnostics retain only fresh, valid, mirrored geometry and clear on loss,
   assert.deepEqual(tracker.diagnostics(351),{});
   result={faceLandmarks:[]};video.currentTime++;
   tracker.detectSources(video,100,"flow");
-  assert.deepEqual(tracker.diagnostics(100).face,[]);
+  assert.equal(tracker.diagnostics(100).face.length,1);
+  assert.equal(tracker.status(100).face.held,true);
+  assert.equal(tracker.status(151).face.detected,false);
+  assert.deepEqual(tracker.diagnostics(151),{});
   result={faceLandmarks:[face]};video.currentTime++;
   tracker.detectSources(video,200,"flow");
   tracker.setDiagnostics(false);assert.deepEqual(tracker.diagnostics(200),{});
@@ -135,4 +138,25 @@ test("vision hand pinch expires before reacquisition after model TTL",()=>{
   video.currentTime++;tracker.detectSources(video,700,"light-painting");
   assert.equal(tracker.tasks[0].points[0].pinched,false);
   tracker.close();
+});
+
+test("misses never refresh observation time and all sources expire at the original deadline",()=>{
+  let result={faceLandmarks:[face]};
+  const tracker=new VisionTracker({face:{detectForVideo(){return result;},close(){}}});
+  const video={currentTime:1};
+  tracker.detectSources(video,0,"attraction");
+  result={faceLandmarks:[]};video.currentTime++;
+  assert.equal(tracker.detectSources(video,100,"attraction").length,3);
+  assert.equal(tracker.status(100).face.age,100);
+  video.currentTime++;assert.deepEqual(tracker.detectSources(video,200,"attraction"),[]);
+  assert.equal(tracker.status(200).face.detected,false);
+  tracker.close();
+});
+test("CPU pose skips expensive segmentation by default; full-mask research option remains explicit",async()=>{
+  const flags=[];
+  const Model={async createFromOptions(v,o){if("outputSegmentationMasks" in o)flags.push(o.outputSegmentationMasks);return {close(){}};}};
+  const load=async()=>({api:{HandLandmarker:Model,FaceLandmarker:Model,PoseLandmarker:Model},vision:{},root:new URL("https://example.invalid/vendor/")});
+  const a=await loadVisionTracker(()=>false,load);a.close();
+  const b=await loadVisionTracker(()=>false,load,{cpuSegmentation:true});b.close();
+  assert.deepEqual(flags,[false,true]);
 });

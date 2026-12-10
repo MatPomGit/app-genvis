@@ -13,7 +13,7 @@ export class WorkerVisionTracker{
   constructor(worker,models,capture=(video,options)=>options?createImageBitmap(video,options):createImageBitmap(video)){
     this.worker=worker;this.capture=capture;this.models=models;this.tasks=[];
     this.executionMode="worker";this.closed=false;this.failed=false;this.pending=null;
-    this.serial=0;this.completed=0;this.diagnosticsEnabled=true;this.epoch=0;this.captureFailures=0;
+    this.serial=0;this.completed=0;this.responseMs=null;this.diagnosticsEnabled=true;this.epoch=0;this.captureFailures=0;
     worker.onmessage=({data})=>{
       if(this.closed)return;
       if(data.type==="fatal"){this.failed=true;return;}
@@ -22,8 +22,9 @@ export class WorkerVisionTracker{
         this.pending.timeout=15000;this.tasks=[];return;
       }
       if(data.type!=="result")return;
+      this.responseMs=Math.max(0,performance.now()-this.pending.now);
       this.pending=null;this.completed++;this.captureFailures=0;
-      if(data.reset)this.tasks=[];
+      if(data.reset){this.tasks=[];this.models=data.tasks.map(t=>({kind:t.kind,delegate:t.delegate}));}
       for(const task of data.tasks){
         const value={...task,landmarks:this.diagnosticsEnabled&&data.epoch===this.epoch?task.landmarks:[]};
         const index=this.tasks.findIndex(t=>t.kind===task.kind);
@@ -33,10 +34,11 @@ export class WorkerVisionTracker{
     worker.onerror=()=>{this.failed=true;};
     worker.onmessageerror=()=>{this.failed=true;};
   }
-  get degraded(){return (this.completed?this.tasks.filter(t=>t.active):this.models).length<3;}
+  get currentModels(){return this.models.map(m=>this.tasks.find(t=>t.kind===m.kind)??{...m,active:true});}
+  get degraded(){return this.currentModels.filter(t=>t.active).length<3;}
   get sampledModels(){return this.tasks.filter(t=>t.active&&Number.isFinite(t.at)).length;}
   get backend(){
-    const models=this.completed?this.tasks.filter(t=>t.active):this.models;
+    const models=this.currentModels.filter(t=>t.active);
     const labels=new Set(models.map(t=>t.delegate));
     return labels.size>1?"GPU/CPU":labels.has("GPU")?"GPU":"CPU";
   }
@@ -76,7 +78,7 @@ export class WorkerVisionTracker{
     if(this.diagnosticsEnabled)for(const t of this.tasks)if(t.active&&freshObservation(t,now))groups[t.kind]=t.landmarks;
     return groups;
   }
-  status(now){return observationStatus(this.tasks.length?this.tasks:this.models.map(t=>({...t,active:true})),now);}
+  status(now){return observationStatus(this.currentModels,now);}
   get inferenceCost(){const active=this.tasks.filter(t=>t.active);return active.reduce((s,t)=>s+(t.costMs??0),0)/Math.max(1,active.length);}
   setDiagnostics(enabled){
     enabled=!!enabled;
@@ -136,6 +138,6 @@ export async function loadPreferredTracker(cancelled=()=>false){
   }
   if(cancelled())return null;
   const tracker=await loadVisionTracker(cancelled);
-  if(tracker){tracker.executionMode="main";tracker.backend="CPU";}
+  if(tracker){tracker.executionMode="main";tracker.backend="CPU";tracker.fallbackReason="worker-unavailable";}
   return tracker;
 }

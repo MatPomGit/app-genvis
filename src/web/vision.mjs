@@ -14,7 +14,7 @@ export function observationStatus(tasks,now){
   return Object.fromEntries(["hand","face","pose"].map(kind=>{
     const t=tasks.find(t=>t.kind===kind);
     const available=!!t&&(t.active??!!t.detector);
-    const detected=available&&freshObservation(t,now)&&t.points?.length>0;
+    const detected=available&&freshObservation(t,now)&&((t.points?.length??0)+(t.silhouette?.length??0)>0);
     return [kind,{available,detected:!!detected,held:!!detected&&!!t.missing,
       age:detected?Math.round(now-(t.observedAt??t.at)):null}];
   }));
@@ -170,7 +170,7 @@ export class VisionTracker{
   }
 }
 
-export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks,{preferGPU=false}={}){
+export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks,{preferGPU=false,cpuSegmentation=false}={}){
   const {api,vision,root}=await load();
   if(cancelled())return null;
   const models={},delegates={};
@@ -189,7 +189,7 @@ export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks
         const canvas=delegate==="GPU"?new OffscreenCanvas(1,1):undefined;
         model=await Model.createFromOptions(vision,{
           baseOptions:{modelAssetPath:new URL(file,root).href,delegate},
-          runningMode:"VIDEO",...options,...(kind==="pose"&&delegate==="CPU"?{outputSegmentationMasks:false}:{}),...(canvas?{canvas}:{})
+          runningMode:"VIDEO",...options,...(kind==="pose"&&delegate==="CPU"?{outputSegmentationMasks:cpuSegmentation}:{}),...(canvas?{canvas}:{})
         });
         if(delegate==="GPU"){
           // Check actual execution before selecting GPU, not just initialization.
