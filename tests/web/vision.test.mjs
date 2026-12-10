@@ -103,3 +103,16 @@ test("GPU startup probes and falls back per model on actual execution failure",a
     assert.equal(closed,1);tracker.close();assert.equal(closed,4);
   }finally{if(previous===undefined)delete globalThis.OffscreenCanvas;else globalThis.OffscreenCanvas=previous;}
 });
+
+test("automatic light painting and particle hands use live fingertip geometry with fallback",()=>{
+  const palm={x:.4,y:.4,weight:1.3,kind:"hand",active:true,pinched:false,tips:Array.from({length:6},(_,i)=>({x:.4+i*.02,y:.4-i*.03}))};
+  const face=faceSources({faceLandmarks:[Array.from({length:478},()=>({x:.5,y:.5}))]});
+  const light=fuseSources({hand:[palm],face},"light-painting");
+  assert.equal(light.length,1);assert.equal(light[0].x,palm.tips[2].x);
+  assert.ok(fuseSources({hand:[{...palm,pinched:true}]},"light-painting")[0].weight>light[0].weight);
+  const shape=fuseSources({hand:[palm],face},"particle-hands");
+  assert.equal(shape.length,7);assert.ok(shape.every(p=>p.channel==="hand"));
+  assert.ok(shape.reduce((s,p)=>s+p.weight,0)<=4.000001);
+  for(const effect of ["gravity","light-painting","particle-hands"])assert.equal(fuseSources({face},effect).length,3);
+  assert.deepEqual(fuseSources({hand:[{...palm,active:false}]},"particle-hands"),[]);
+});

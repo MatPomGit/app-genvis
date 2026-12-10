@@ -58,7 +58,8 @@ frame.addEventListener('load',()=>{
   check(d.getElementById('diagnostics').disabled&&d.getElementById('diagnostics').getAttribute('aria-pressed')==='true','diagnostics defaults');
   const select=d.getElementById('effect');
   const advanced=d.getElementById('advanced');
-  check(select.options.length===5&&select.value==='auto','automatic effect by default');
+  check(select.options.length===8&&select.value==='auto','automatic effect by default');
+  check(['gravity','light-painting','particle-hands'].every(id=>[...select.options].some(o=>o.value===id)),'new effects');
   const controls=[...advanced.querySelectorAll('select,input')];
   check(controls.length===7,'advanced control inventory');
   const collapsed=()=>!advanced.open&&controls.every(control=>control.getClientRects().length===0);

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handSources,CameraController,guardVisionFetch,inferenceInterval,shouldAutoStartCamera} from "../../src/web/hands.mjs";
+import {handSources,HandGestureTracker,CameraController,guardVisionFetch,inferenceInterval,shouldAutoStartCamera} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
@@ -138,4 +138,17 @@ test("worker failure on a frozen video releases camera without new frames",async
   failed=true;assert.deepEqual(f.camera.sample(120,100,100),[]);
   assert.equal(calls,1);assert.equal(f.camera.state,"idle");
   assert.equal(f.stopped(),1);assert.equal(f.closed(),1);assert.equal(f.video.srcObject,null);
+});
+
+test("pinch has hysteresis and clears after loss",()=>{
+  const tracker=new HandGestureTracker();
+  const gesture=ratio=>{const points=hand();points[8]={x:points[4].x+ratio*0.1,y:points[4].y};return [points];};
+  const read=ratio=>tracker.update(gesture(ratio))[0];
+  assert.equal(read(0.2).pinched,true);
+  assert.equal(read(0.45).pinched,true);
+  assert.equal(read(0.7).pinched,false);
+  assert.equal(read(0.45).pinched,false);
+  assert.equal(read(0.2).tips.length,6);
+  assert.deepEqual(tracker.update([]),[]);
+  assert.equal(read(0.45).pinched,false);
 });
