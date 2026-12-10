@@ -125,19 +125,22 @@ export async function loadWorkerVisionTracker(cancelled=()=>false,{preferGPU=tru
   }catch(error){worker.terminate();throw error;}
 }
 
-export async function loadPreferredTracker(cancelled=()=>false){
-  installVisionFetchGuard();
-  if(typeof Worker==="function"&&typeof createImageBitmap==="function"){
-    try{return await loadWorkerVisionTracker(cancelled);}
+export async function loadPreferredTracker(cancelled=()=>false,{
+  workerAvailable=typeof Worker==="function"&&typeof createImageBitmap==="function",
+  workerLoader=loadWorkerVisionTracker,mainLoader=loadVisionTracker,guard=installVisionFetchGuard
+}={}){
+  guard();
+  if(workerAvailable){
+    try{return await workerLoader(cancelled);}
     catch{
       if(cancelled())return null;
       // A GPU-related startup failure must not immediately move inference to the UI thread.
-      try{return await loadWorkerVisionTracker(cancelled,{preferGPU:false});}
+      try{return await workerLoader(cancelled,{preferGPU:false});}
       catch{/* Worker support failed twice; bounded synchronous fallback remains available. */}
     }
   }
   if(cancelled())return null;
-  const tracker=await loadVisionTracker(cancelled);
+  const tracker=await mainLoader(cancelled);
   if(tracker){tracker.executionMode="main";tracker.backend="CPU";tracker.fallbackReason="worker-unavailable";}
   return tracker;
 }

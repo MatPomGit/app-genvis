@@ -268,7 +268,8 @@ try {
   assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
   const sorted=[...frames].sort((a,b)=>a-b);
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
-  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS',worker_csp:'PASS',worker_positive:workerPositive};
+  assert(Number.isFinite(Number(perf.dataset.renderMs))&&Number.isFinite(Number(perf.dataset.particleMs)),'render timing diagnostics');
+  const metrics={render_cpu_ms:Number(perf.dataset.renderMs),particle_cpu_ms:Number(perf.dataset.particleMs),frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS',worker_csp:'PASS',worker_positive:workerPositive};
   pause.click();await stopped(active);
   assert(overlay.hidden&&info.hidden&&toggle.disabled,'diagnostics cleared on pause');
   active=await start();

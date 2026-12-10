@@ -1,4 +1,4 @@
-import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother,PALETTES,PRESETS,networkLinks} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother,PALETTES,PRESETS,networkLinks,particleVisualProfile} from "./particles.mjs";
 import {CameraController,shouldAutoStartCamera} from "./hands.mjs";
 import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
@@ -30,7 +30,7 @@ function showDiagnostics(now){
 const settings = {...PRESETS.balanced};
 const palettes = PALETTES;
 const bg = "#080b14";
-let bucketCount=-1,bucketParticles=null;
+let bucketCount=-1,bucketParticles=null,renderMs=0,particleMs=0;
 const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
 const quality = new AdaptiveQuality(settings.count);
@@ -70,16 +70,16 @@ diagnosticsButton.addEventListener("click",()=>{
 });
 
 function paint(clear = false, dt = 1/60) {
+  const started=performance.now(),profile=particleVisualProfile(engine.effectMix);
   if (clear) {ctx.fillStyle=bg;}
   else {
-    const light=engine.effectWeight("light-painting");
-    const trail=Math.min(.94,settings.trail)+(Math.max(Math.min(.94,settings.trail),.97)-Math.min(.94,settings.trail))*light;
+    const trail=Math.min(profile.trail,settings.trail);
     const opacity = 1 - Math.pow(trail, Math.max(0.001,dt*60));
     ctx.fillStyle = "rgba(8,11,20," + opacity + ")";
   }
   ctx.fillRect(0,0,width,height);
   const palette = palettes[settings.palette];
-  const network=engine.effectWeight("particle-network"),light=engine.effectWeight("light-painting");
+  const network=engine.effectWeight("particle-network");
   let linkCount=0;
   if(network>0){
     const {links}=networkLinks(engine.particles,72,quality.linkLimit);
@@ -93,9 +93,9 @@ function paint(clear = false, dt = 1/60) {
   }
   const linksLabel=String(linkCount);
   if(canvas.dataset.links!==linksLabel)canvas.dataset.links=linksLabel;
-  ctx.lineWidth=settings.size;
+  ctx.lineWidth=settings.size*profile.size;
   ctx.lineCap="round";
-  const maxLength=4+20*light,maxLength2=maxLength*maxLength;
+  const maxLength=profile.length,maxLength2=maxLength*maxLength;
   if(bucketParticles!==engine.particles||bucketCount!==engine.particles.length){
     for(const bucket of colorBuckets)bucket.length=0;
     for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
@@ -115,6 +115,7 @@ function paint(clear = false, dt = 1/60) {
     }
     ctx.stroke();
   }
+  renderMs+=.1*(performance.now()-started-renderMs);
 }
 function resize() {
   const box=canvas.getBoundingClientRect();
@@ -149,6 +150,9 @@ function tick(now) {
       const mode=camera.detector?.executionMode;
       const backend=mode==="worker"?"worker "+camera.detector.backend:mode==="main"?"CPU (wątek UI)":"";
       const cost=camera.detector?.inferenceCost,response=camera.detector?.responseMs;
+      perfInfo.title="Koszt obliczeń modelu i przesłania wyniku; nie jest to opóźnienie ruch–obraz. Render CPU: "+renderMs.toFixed(1)+" ms; cząsteczki: "+particleMs.toFixed(1)+" ms.";
+      perfInfo.dataset.renderMs=renderMs.toFixed(2);
+      perfInfo.dataset.particleMs=particleMs.toFixed(2);
       const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"")+(Number.isFinite(cost)&&cost>0?" · model "+Math.round(cost)+" ms":"")+(Number.isFinite(response)?" · wynik "+Math.round(response)+" ms":"");
       const inference=mode??"",sampledModels=String(camera.detector?.sampledModels??0);
       if(perfInfo.dataset.inference!==inference)perfInfo.dataset.inference=inference;
@@ -167,11 +171,13 @@ function tick(now) {
   if(inputChanged)engine.clearTracking();
   inputKind=nextInput;
   const span=Math.hypot(width,height);
+  const particleStart=performance.now();
   engine.stepTracked(dt,mode=>{
     if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
     const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
     return points.length?points:fallback;
   },effect,settings.force);
+  particleMs+=.1*(performance.now()-particleStart-particleMs);
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
   if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
   const effectName=effectNames.get(engine.effect)??engine.effect;

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WorkerVisionTracker,loadWorkerVisionTracker,captureOptions} from "../../src/web/vision-client.mjs";
+import {WorkerVisionTracker,loadWorkerVisionTracker,captureOptions,loadPreferredTracker} from "../../src/web/vision-client.mjs";
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 function fake(){
   let terminated=0,closed=0;
@@ -98,4 +98,21 @@ test("worker freshness is based on the original observation, not the last missin
   assert.deepEqual(t.sources(151,"flow"),[]);
   assert.deepEqual(t.diagnostics(151),{});
   t.close();
+});
+
+test("preferred tracker retries CPU worker before synchronous fallback",async()=>{
+  const attempts=[],cpu={executionMode:"worker",backend:"CPU"};
+  const tracker=await loadPreferredTracker(()=>false,{
+    workerAvailable:true,guard(){},workerLoader:async(c,options)=>{
+      attempts.push(options?.preferGPU??true);
+      if(!options)throw Error("GPU startup failed");
+      return cpu;
+    },mainLoader(){throw Error("must not fall back to UI");}
+  });
+  assert.equal(tracker,cpu);assert.deepEqual(attempts,[true,false]);
+  const main={};
+  const fallback=await loadPreferredTracker(()=>false,{
+    workerAvailable:true,guard(){},workerLoader:async()=>{throw Error("worker unavailable");},mainLoader:async()=>main
+  });
+  assert.equal(fallback.executionMode,"main");assert.equal(fallback.backend,"CPU");
 });

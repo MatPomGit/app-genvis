@@ -421,3 +421,13 @@ test("single effect integrates without touching accumulation buffers, including 
   assert.ok(e.targetX.every(x=>x===123));assert.ok(e.targetY.every(y=>y===-456));
   e.particles.forEach((p,i)=>assert.ok(Math.abs(p.x-ref.particles[i].x)<1e-8&&Math.abs(p.y-ref.particles[i].y)<1e-8));
 });
+
+test("all eight effects have distinct bounded visual profiles; transition is weighted",async()=>{
+  const {particleVisualProfile}=await import("../../src/web/particles.mjs");
+  const profiles=EFFECTS.map(effect=>particleVisualProfile([{effect,weight:1}]));
+  assert.equal(new Set(profiles.map(p=>JSON.stringify(p))).size,8);
+  assert.ok(profiles.every(p=>p.length>0&&p.length<=24&&p.size>0&&p.trail<=.97));
+  const mix=particleVisualProfile([{effect:"attraction",weight:.5},{effect:"light-painting",weight:.5}]);
+  assert.equal(mix.length,14);
+  assert.ok(Number.isFinite(particleVisualProfile([]).length));
+});
