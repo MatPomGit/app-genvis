@@ -10,7 +10,7 @@ Diagnostyka: brak kamery lub odmowa zgody -> tryb kursora; błąd jednego modelu
 
 Publikacja po osobnej zgodzie zgodnie z [polityką Pages](pages.md). Kandydat aplikacji ma odrębną allowlistę i walidator; procedura [GenVis Pages](genvis-pages.md) określa pozostające bramki. Szablonowa witryna MkDocs i jej kontrole są zachowane. Rollback: przywrócenie poprzedniego zatwierdzonego artefaktu. Zobacz [testy](testing.md) i [wydania](releases.md).
 
-Stabilizacja E4: wielokrotne anulowanie kamery nie uruchamia równoległych inicjalizacji. Ogólny status ograniczonego trybu informuje o degradacji modeli bez wykazu modalności. Suwak cząsteczek określa maksymalną liczbę; regulator jakości może ją obniżyć. Przy wielu osobach animacja reaguje na scenę, bez rozróżniania osób. Przed odbiorem wykonać dodatnią inferencję, zweryfikować nowy test strumienia przeglądarkowego i zdarzenia GUI, profil FPS/latencji, test kamery fizycznej oraz audyt praw i egress.
+Stabilizacja E4: wielokrotne anulowanie kamery nie uruchamia równoległych inicjalizacji. Status modalności rozróżnia wykrycie, krótką przerwę, oczekiwanie i niedostępność. Suwak cząsteczek określa maksymalną liczbę; regulator jakości może ją obniżyć. Przy wielu osobach animacja reaguje na scenę, bez rozróżniania osób. Przed odbiorem wykonać dodatnią inferencję, zweryfikować nowy test strumienia przeglądarkowego i zdarzenia GUI, profil FPS/latencji, test kamery fizycznej oraz audyt praw i egress.
 
 E6.0: uruchom test realnych zasobów jak wyżej; w logu GENVIS_SYNTHETIC_METRICS odczytaj liczbę próbek, średni i p95 odstęp rAF i FPS rAF. To obciążenie syntetyczne, nie latencja ruch–obraz. Opcjonalne dodatnie kontrole: ustaw GENVIS_POSITIVE_FIXTURES na katalog lokalnych zatwierdzonych obrazów hand.jpg, face.jpg, pose.jpg, następnie wykonaj test realnych zasobów. Bez zgody i udokumentowanych praw nie używaj zdjęć. Dla fizycznej kamery wykonaj 30 s rozgrzewki, 60 s sesji dla każdego efektu i 10 cykli start/stop; zapisz SHA, OS, przeglądarkę, CPU/GPU, rozdzielczość i FPS kamery, średnią/p95 czasu klatki, obserwowane błędy i stan tracks. Latencję ruch–obraz mierz niezależnym zsynchronizowanym nagraniem stanowiska, bez utrwalania obrazu uczestników w repo. Cel 60 FPS i 80 ms to kryterium do sprawdzenia, nie wynik.
 
@@ -24,7 +24,7 @@ Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jes
 
 Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe kontury w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Przy aktywnej kamerze bez detekcji grafika przechodzi w neutralną animację. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
 
-Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback jest oznaczony w nagłówku. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
+Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback na wątku UI odróżniono od CPU worker. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
 
 Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych fixture. Awaria GPU powoduje pojedynczą próbę CPU; trzy kolejne błędy capture kończą sesję. Brak automatycznego ponowienia kamery. Dane syntetyczne z PR #7: CI 48423442457, 60 FPS; wynik nowego HEAD wymaga powtórzenia.
 
@@ -41,3 +41,5 @@ Naprawa publikacji 2026-12-10: po udokumentowanym audycie obecnych pinów jedyna
 0.5.1: przesuń dłoń z lewej na prawą stronę, a następnie wyjdź z kadru. Skupiska podążają za obserwacjami, po wygaśnięciu przechodzą do spokojnej grafiki. Nagłówek podaje efekt i tryb. Przy wyłączonej kamerze sprawdź to samo kursorem. Zrzut z 0.5.0 dokumentuje 38 FPS CPU; fizyczna walidacja poprawki pozostaje otwarta.
 
 0.5.3: benchmark porównuje baseline_mean_ms z mean_ms i baseline_median_ms z median_ms; raportuje speedup i median_speedup. P95 dotyczy średnich blokowych, a nie pojedynczych klatek. Zachowuje się widoczność grafiki w trybie spoczynku; kontury nadal wygasają z TTL.
+
+0.6.0: sprawdź wersję i backend. Wskaźnik FPS pokazuje koszt modelu/wyniku, podpowiedź koszt CPU renderu i cząsteczek. Porównaj 60 s z kamerą i bez. Cele: 60 FPS, min. 30 FPS, 1400 cząsteczek, reakcja do 100 ms.
