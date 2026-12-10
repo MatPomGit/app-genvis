@@ -110,16 +110,31 @@ export class ParticleEngine {
     this.tracking=false;
     this.effect = null;this.effectMix=[];this.transitionFrom=[];this.transitionElapsed=0;
     this.particles = [];
+    this.slotOrder=[];
+    this.targetX=new Float64Array(MAX_PARTICLES);
+    this.targetY=new Float64Array(MAX_PARTICLES);
     this.setCount(count);
   }
   createParticle() {
     const x = this.random() * this.width, y = this.random() * this.height;
     return {x, y, px:x, py:y, vx:0, vy:0, tracked:false, color:Math.floor(this.random()*8)};
   }
+  prepareGeometry(){
+    // Invariant geometry calculated only when the particle count changes.
+    this.slotOrder=this.particles.map((p,i)=>{
+      const phase=i*2.399963229728653;
+      p.slot=((i+.5)*.618033988749895)%1;
+      p.spread=Math.sqrt(((i+.5)*.754877666246693)%1);
+      p.cos=Math.cos(phase);p.sin=Math.sin(phase);
+      return i;
+    }).sort((a,b)=>this.particles[a].slot-this.particles[b].slot);
+  }
   setCount(count) {
     const n = Math.round(clamp(finite(count, 1400), 1, MAX_PARTICLES));
+    if(n===this.particles.length)return;
     while (this.particles.length < n) this.particles.push(this.createParticle());
     this.particles.length = n;
+    this.prepareGeometry();
   }
   resize(width, height) {
     const w = Math.max(1, finite(width, this.width)), h = Math.max(1, finite(height, this.height));
@@ -144,9 +159,22 @@ export class ParticleEngine {
   }
   effectWeight(effect){return this.effectMix.find(v=>v.effect===effect)?.weight??0;}
   clearTracking(){this.tracking=false;}
-  /** Live graphics: each particle has a bounded target relative to a current
-   * anatomical point, rather than a sum of competing global forces.
-   * No autonomous source, inertial drift, or wrapping in this path.
+  /** Persistent, neutral animation without retaining anatomical observations. */
+  stepIdle(dt,strength){
+    const c=Math.cos(this.time*.12),s=Math.sin(this.time*.12);
+    const alpha=1-Math.exp(-dt/.7);
+    const breath=.92+.08*Math.sin(this.time*.5);
+    const rx=this.width*.36*breath,ry=this.height*.36*breath;
+    for(const p of this.particles){
+      const x=this.width*.5+(p.cos*c-p.sin*s)*p.spread*rx;
+      const y=this.height*.5+(p.sin*c+p.cos*s)*p.spread*ry;
+      p.px=p.x;p.py=p.y;
+      p.x+=(x-p.x)*alpha;p.y+=(y-p.y)*alpha;
+      p.vx=p.vy=0;p.tracked=false;
+    }
+  }
+  /** Local live targets, O(N+M) per effect via sorted quantiles.
+   * Trigonometry and source-dependent coefficients are outside the particle loop.
    */
   stepTracked(dt,sources=[],effect="attraction",strength=1.2){
     dt=clamp(finite(dt,0),0,MAX_DT);
@@ -162,50 +190,48 @@ export class ParticleEngine {
         if(!source.active||!Number.isFinite(source.x)||!Number.isFinite(source.y))continue;
         const weight=clamp(finite(source.weight,1),0,2);
         if(weight<=0)continue;
-        total+=weight;points.push({x:source.x,y:source.y,weight,cumulative:total});
+        total+=weight;points.push({x:source.x,y:source.y,root:Math.sqrt(weight),cumulative:total});
       }
       if(points.length)modes.push({...mode,points,total});
     }
     const wasTracking=this.tracking;
     this.tracking=modes.length>0;
-    if(!this.tracking){
-      for(const p of this.particles){p.px=p.x;p.py=p.y;p.vx=p.vy=0;p.tracked=false;}
-      return;
-    }
     this.time+=dt;
+    if(!this.tracking){this.stepIdle(dt,strength);return;}
     const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
     const radius=clamp(Math.min(this.width,this.height)*.085*(.8+strength/6),24,90);
-    const alpha=1-Math.exp(-dt/.09);
-    for(let i=0;i<this.particles.length;i++){
-      const p=this.particles[i];
-      // Fixed stratified assignment, not a random reassignment every frame.
-      const slot=((i+.5)*.618033988749895)%1;
-      const phase=i*2.399963229728653;
-      const spread=Math.sqrt(((i+.5)*.754877666246693)%1);
-      let tx=0,ty=0;
-      for(const mode of modes){
-        const threshold=slot*mode.total;
-        const anchor=mode.points.find(q=>q.cumulative>threshold)??mode.points.at(-1);
-        let angle=phase,rx=radius*(.12+.62*spread),ry=rx,dy=0;
-        const speed=.35+.55*strength;
-        switch(mode.effect){
-          case "repulsion": rx=radius*(.65+.65*spread);ry=rx;break;
-          case "vortex": angle+=this.time*speed;rx=radius*(.25+.75*spread);ry=rx;break;
-          case "flow": angle+=this.time*speed*.6;rx=radius*(.3+.9*spread);ry=rx*.45;break;
-          case "gravity": angle+=this.time*speed*.75;rx=radius*.48*spread;ry=radius*.7*spread;dy=radius*.55;break;
-          case "light-painting": rx=radius*(.08+.25*spread)*Math.sqrt(anchor.weight);ry=rx;break;
-          case "particle-hands": rx=radius*(.07+.22*spread);ry=rx;break;
-          case "particle-network": rx=radius*(.25+.95*spread);ry=rx;break;
-        }
-        const w=mode.weight/totalMix;
-        tx+=(anchor.x+Math.cos(angle)*rx)*w;
-        ty+=(anchor.y+Math.sin(angle)*ry+dy)*w;
+    const alpha=1-Math.exp(-dt/.09),speed=.35+.55*strength;
+    const n=this.particles.length,tx=this.targetX,ty=this.targetY;
+    tx.fill(0,0,n);ty.fill(0,0,n);
+    for(const mode of modes){
+      let offset=.12,slope=.62,ratio=1,dy=0,angle=0,weighted=false;
+      switch(mode.effect){
+        case "repulsion": offset=.65;slope=.65;break;
+        case "vortex": angle=this.time*speed;offset=.25;slope=.75;break;
+        case "flow": angle=this.time*speed*.6;offset=.3;slope=.9;ratio=.45;break;
+        case "gravity": angle=this.time*speed*.75;offset=0;slope=.48;ratio=.7/.48;dy=radius*.55;break;
+        case "light-painting": offset=.08;slope=.25;weighted=true;break;
+        case "particle-hands": offset=.07;slope=.22;break;
+        case "particle-network": offset=.25;slope=.95;break;
       }
-      tx=clamp(tx,0,Math.max(0,this.width-.001));ty=clamp(ty,0,Math.max(0,this.height-.001));
+      const c=Math.cos(angle),s=Math.sin(angle),w=mode.weight/totalMix;
+      let j=0;
+      for(const i of this.slotOrder){
+        const p=this.particles[i],threshold=p.slot*mode.total;
+        while(j<mode.points.length-1&&mode.points[j].cumulative<=threshold)j++;
+        const anchor=mode.points[j];
+        const rx=radius*(offset+slope*p.spread)*(weighted?anchor.root:1);
+        tx[i]+=(anchor.x+(p.cos*c-p.sin*s)*rx)*w;
+        ty[i]+=(anchor.y+(p.sin*c+p.cos*s)*rx*ratio+dy)*w;
+      }
+    }
+    const maxX=Math.max(0,this.width-.001),maxY=Math.max(0,this.height-.001),jump2=(2.5*radius)**2;
+    for(let i=0;i<n;i++){
+      const p=this.particles[i],x=clamp(tx[i],0,maxX),y=clamp(ty[i],0,maxY);
       const jump=!wasTracking||!p.tracked||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
-        (p.x-tx)**2+(p.y-ty)**2>(2.5*radius)**2;
-      if(jump){p.x=p.px=tx;p.y=p.py=ty;}
-      else {p.px=p.x;p.py=p.y;p.x+=(tx-p.x)*alpha;p.y+=(ty-p.y)*alpha;}
+        (p.x-x)**2+(p.y-y)**2>jump2;
+      if(jump){p.x=p.px=x;p.y=p.py=y;}
+      else {p.px=p.x;p.py=p.y;p.x+=(x-p.x)*alpha;p.y+=(y-p.y)*alpha;}
       p.vx=p.vy=0;p.tracked=true;
     }
   }

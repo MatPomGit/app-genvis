@@ -14,12 +14,12 @@ function clearDiagnostics(){
   if(!overlay.hidden)overlayCtx.clearRect(0,0,width,height);
   diagnosticRenderer.reset();overlay.hidden=true;trackingInfo.hidden=true;
 }
-function showDiagnostics(now,tracked){
+function showDiagnostics(now,trackedCount){
   if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
   diagnosticRenderer.draw(width,height,groups,[]);
-  const message=tracked.length?`Wykryto: dłonie ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0}`:"Pokaż dłoń, twarz lub sylwetkę przed kamerą";
+  const message=trackedCount?`Wykryto: dłonie ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0}`:"Pokaż dłoń, twarz lub sylwetkę przed kamerą";
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
 const settings = {...PRESETS.balanced};
@@ -33,6 +33,7 @@ const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
 let width = 1, height = 1, appliedScale=1, inputKind="idle";
 const effectInfo=el("effectInfo");
+const effectNames=new Map(Array.from(el("effect").options,o=>[o.value,o.textContent]));
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
 const camera=new CameraController({video,createDetector:loadPreferredTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
@@ -63,10 +64,6 @@ diagnosticsButton.addEventListener("click",()=>{
 });
 
 function paint(clear = false, dt = 1/60) {
-  if(!engine.tracking){
-    if(clear||canvas.dataset.input!=="idle"){ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);}
-    canvas.dataset.links="0";return;
-  }
   if (clear) {ctx.fillStyle=bg;}
   else {
     const light=engine.effectWeight("light-painting");
@@ -88,7 +85,8 @@ function paint(clear = false, dt = 1/60) {
     }
     ctx.stroke();ctx.restore();
   }
-  canvas.dataset.links=String(linkCount);
+  const linksLabel=String(linkCount);
+  if(canvas.dataset.links!==linksLabel)canvas.dataset.links=linksLabel;
   ctx.lineWidth=settings.size;
   ctx.lineCap="round";
   for(const bucket of colorBuckets)bucket.length=0;
@@ -151,23 +149,23 @@ function tick(now) {
   const inputChanged=nextInput!==inputKind;
   if(inputChanged)engine.clearTracking();
   inputKind=nextInput;
-  const tracked=[];
+  let trackedCount=0;
   const span=Math.hypot(width,height);
   engine.stepTracked(dt,mode=>{
     if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
     const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
-    const weight=engine.effectWeight(mode);
-    for(const point of points)tracked.push({...point,weight:point.weight*weight});
+    trackedCount+=points.length;
     return points.length?points:fallback;
   },effect,settings.force);
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
   if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
-  const effectName=Array.from(el("effect").options).find(o=>o.value===engine.effect)?.textContent??engine.effect;
-  const info=effectName+" · "+(engine.tracking?(cameraEngaged?"sterowanie ciałem":"sterowanie kursorem"):(cameraEngaged?"oczekuję na detekcję":"porusz kursorem"));
+  const effectName=effectNames.get(engine.effect)??engine.effect;
+  const info=effectName+" · "+(engine.tracking?(cameraEngaged?"sterowanie ciałem":"sterowanie kursorem"):(cameraEngaged?"spoczynek · oczekuję na detekcję":"spoczynek · porusz kursorem"));
   if(effectInfo.textContent!==info)effectInfo.textContent=info;
-  paint(inputChanged,dt);
-  canvas.dataset.input=engine.tracking?inputKind:"idle";
-  showDiagnostics(now,tracked);
+  paint(false,dt);
+  const inputLabel=engine.tracking?inputKind:"idle";
+  if(canvas.dataset.input!==inputLabel)canvas.dataset.input=inputLabel;
+  showDiagnostics(now,trackedCount);
   frame=requestAnimationFrame(tick);
 }
 function syncAnimation() {

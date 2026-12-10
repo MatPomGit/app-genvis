@@ -265,7 +265,7 @@ test("synthetic core benchmark reports every mode without a timing gate",async()
   console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
 });
 
-test("live graphics follow moving anatomical anchors for every effect and stop on loss",()=>{
+test("live graphics follow moving anatomical anchors and stay visible on loss",()=>{
   for(const effect of EFFECTS){
     const e=new ParticleEngine(1000,600,200,42),dt=1/60;
     const point=(x,y)=>[{x,y,active:true,weight:1}];
@@ -279,11 +279,12 @@ test("live graphics follow moving anatomical anchors for every effect and stop o
     assert.ok(e.particles.every(p=>Math.hypot(p.x-320,p.y-250)<100));
     e.stepTracked(dt,[],effect);
     assert.equal(e.tracking,false);
-    const frozen=e.particles.map(p=>[p.x,p.y]);
+    const beforeIdle=e.particles.map(p=>[p.x,p.y]);
     const time=e.time;
     for(let i=0;i<60;i++)e.stepTracked(dt,[],effect);
-    assert.deepEqual(e.particles.map(p=>[p.x,p.y]),frozen);
-    assert.equal(e.time,time);
+    assert.notDeepEqual(e.particles.map(p=>[p.x,p.y]),beforeIdle);
+    assert.ok(e.time>time&&e.particles.length===200);
+    assert.ok(e.particles.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<1000&&p.y>=0&&p.y<600));
     e.stepTracked(dt,point(990,590),effect);
     assert.ok(e.particles.every(p=>p.x>=0&&p.x<1000&&p.y>=0&&p.y<600&&p.px===p.x&&p.py===p.y));
   }
@@ -294,4 +295,40 @@ test("separate body regions attract separate visible clusters, not a global cent
   assert.ok(e.particles.every(p=>p.x<250||p.x>750));
   assert.ok(e.particles.filter(p=>p.x<250).length>80);
   assert.ok(e.particles.filter(p=>p.x>750).length>80);
+});
+
+test("optimized weighted sweep preserves direct local target geometry in every mode",()=>{
+  const points=[{x:170,y:210,weight:.2,active:true},{x:410,y:380,weight:1.3,active:true},{x:790,y:230,weight:.7,active:true}];
+  for(const effect of EFFECTS){
+    const e=new ParticleEngine(1000,600,500,42),dt=1/60,strength=1.2;
+    e.stepTracked(dt,points,effect,strength);
+    const radius=51,speed=.35+.55*strength;
+    e.particles.forEach((p,i)=>{
+      const slot=((i+.5)*.618033988749895)%1,spread=Math.sqrt(((i+.5)*.754877666246693)%1);
+      const q=slot*2.2,anchor=q<.2?points[0]:q<1.5?points[1]:points[2];
+      let angle=i*2.399963229728653,rx=radius*(.12+.62*spread),ry=rx,dy=0;
+      switch(effect){
+        case "repulsion":rx=radius*(.65+.65*spread);ry=rx;break;
+        case "vortex":angle+=dt*speed;rx=radius*(.25+.75*spread);ry=rx;break;
+        case "flow":angle+=dt*speed*.6;rx=radius*(.3+.9*spread);ry=rx*.45;break;
+        case "gravity":angle+=dt*speed*.75;rx=radius*.48*spread;ry=radius*.7*spread;dy=radius*.55;break;
+        case "light-painting":rx=radius*(.08+.25*spread)*Math.sqrt(anchor.weight);ry=rx;break;
+        case "particle-hands":rx=radius*(.07+.22*spread);ry=rx;break;
+        case "particle-network":rx=radius*(.25+.95*spread);ry=rx;break;
+      }
+      assert.ok(Math.abs(p.x-(anchor.x+Math.cos(angle)*rx))<1e-8,effect);
+      assert.ok(Math.abs(p.y-(anchor.y+Math.sin(angle)*ry+dy))<1e-8,effect);
+    });
+  }
+});
+test("persistent idle graphics start without input and survive count changes",()=>{
+  const e=new ParticleEngine(1000,600,100,42);
+  e.stepTracked(1/60,[],"attraction");
+  assert.equal(e.tracking,false);assert.equal(e.particles.length,100);
+  e.setCount(500);e.stepTracked(1/60,[],"vortex");
+  assert.equal(e.slotOrder.length,500);
+  assert.ok(e.particles.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  e.setCount(150);e.stepTracked(1/60,source,"vortex");
+  assert.ok(e.particles.every(p=>p.tracked&&Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  assert.equal(new Set(e.slotOrder).size,150);
 });
