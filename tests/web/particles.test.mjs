@@ -305,8 +305,8 @@ function referenceTracked(dt,sources=[],effect="attraction",strength=1.2){
   }
 test("synthetic core benchmark reports every mode without a timing gate",async()=>{
   const {networkLinks}=await import("../../src/web/particles.mjs");
-  const cases=[];
-  for(const count of [1400,5000])for(const effect of EFFECTS){
+  const cases=[],warmup=180,blocks=60,blockFrames=4;
+  for(const count of [200,850,1400,5000])for(const effect of EFFECTS){
     const engine=new ParticleEngine(1280,720,count,42),reference=new ParticleEngine(1280,720,count,42);
     const sources=Array.from({length:effect==="particle-hands"?14:18},(_,i)=>({x:120+i*53,y:180+(i%5)*90,weight:.2,active:true}));
     const step=()=>{
@@ -317,24 +317,33 @@ test("synthetic core benchmark reports every mode without a timing gate",async()
       referenceTracked.call(reference,1/60,sources,effect,1.2);
       if(effect==="particle-network")networkLinks(reference.particles);
     };
-    for(let i=0;i<12;i++){baseline();step();}
+    for(let i=0;i<warmup;i++){baseline();step();}
     const times=[],baselineTimes=[];let checks=0,links=0;
-    const measure=()=>{const start=performance.now();baseline();baselineTimes.push(performance.now()-start);};
-    for(let i=0;i<30;i++){
-      if(i%2===0)measure();
-      const start=performance.now(),network=step();
-      times.push(performance.now()-start);
-      if(i%2!==0)measure();
+    const measureBaseline=()=>{
+      const start=performance.now();
+      for(let k=0;k<blockFrames;k++)baseline();
+      baselineTimes.push((performance.now()-start)/blockFrames);
+    };
+    const measureCandidate=()=>{
+      const start=performance.now();let network;
+      for(let k=0;k<blockFrames;k++)network=step();
+      times.push((performance.now()-start)/blockFrames);
       if(network){checks=Math.max(checks,network.checks);links=Math.max(links,network.links.length);}
+    };
+    for(let i=0;i<blocks;i++){
+      if(i%2===0){measureBaseline();measureCandidate();}
+      else {measureCandidate();measureBaseline();}
     }
-    times.sort((a,b)=>a-b);
-    const mean=times.reduce((a,b)=>a+b,0)/times.length;
-    const baselineMean=baselineTimes.reduce((a,b)=>a+b,0)/baselineTimes.length;
-    cases.push({effect,count,sources:sources.length,frames:times.length,mean_ms:mean,p95_ms:times[Math.ceil(times.length*.95)-1],baseline_mean_ms:baselineMean,speedup:mean>0?baselineMean/mean:null,max_links:links,max_checks:checks});
-    assert.ok(Number.isFinite(mean)&&mean>=0);
+    const stats=values=>{
+      values.sort((a,b)=>a-b);
+      return {mean:values.reduce((a,b)=>a+b,0)/values.length,median:(values[blocks/2-1]+values[blocks/2])/2,p95:values[Math.ceil(blocks*.95)-1]};
+    };
+    const current=stats(times),old=stats(baselineTimes);
+    cases.push({effect,count,sources:sources.length,frames:blocks*blockFrames,mean_ms:current.mean,median_ms:current.median,p95_ms:current.p95,baseline_mean_ms:old.mean,baseline_median_ms:old.median,baseline_p95_ms:old.p95,speedup:current.mean>0?old.mean/current.mean:null,median_speedup:current.median>0?old.median/current.median:null,max_links:links,max_checks:checks});
+    assert.ok(Number.isFinite(current.mean)&&current.mean>=0);
     assert.ok(checks<=32*count&&links<=3*count);
   }
-  console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
+  console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup,blocks,blockFrames,cases}));
 });
 
 test("live graphics follow moving anatomical anchors and stay visible on loss",()=>{
@@ -390,4 +399,25 @@ test("persistent idle graphics start without input and survive count changes",()
   e.setCount(150);e.stepTracked(1/60,source,"vortex");
   assert.ok(e.particles.every(p=>p.tracked&&Number.isFinite(p.x)&&Number.isFinite(p.y)));
   assert.equal(new Set(e.slotOrder).size,150);
+});
+
+test("single effect integrates without touching accumulation buffers, including one surviving mode",()=>{
+  const e=new ParticleEngine(1000,600,1400,42),ref=new ParticleEngine(1000,600,1400,42);
+  e.targetX.fill(123);e.targetY.fill(-456);
+  for(const effect of EFFECTS){
+    // Exercise every effect as the sole active mode, also after a partial loss.
+    e.updateEffect(effect,2);ref.updateEffect(effect,2);
+    const sources=[{x:170,y:210,weight:.2,active:true},{x:410,y:380,weight:1.3,active:true},{x:790,y:230,weight:.7,active:true}];
+    e.stepTracked(1/60,sources,effect,1.2);referenceTracked.call(ref,1/60,sources,effect,1.2);
+    assert.ok(e.targetX.every(x=>x===123));assert.ok(e.targetY.every(y=>y===-456));
+    e.particles.forEach((p,i)=>{
+      assert.ok(Math.abs(p.x-ref.particles[i].x)<1e-8,effect);
+      assert.ok(Math.abs(p.y-ref.particles[i].y)<1e-8,effect);
+    });
+  }
+  const sources=[{x:300,y:250,weight:1,active:true}];
+  const onlyNew=mode=>mode==="attraction"?sources:[];
+  e.stepTracked(1/60,onlyNew,"attraction");referenceTracked.call(ref,1/60,onlyNew,"attraction");
+  assert.ok(e.targetX.every(x=>x===123));assert.ok(e.targetY.every(y=>y===-456));
+  e.particles.forEach((p,i)=>assert.ok(Math.abs(p.x-ref.particles[i].x)<1e-8&&Math.abs(p.y-ref.particles[i].y)<1e-8));
 });

@@ -97,6 +97,17 @@ export function fieldForce(effect, x, y, sources, time, strength) {
   return fieldForcePrepared(effect,x,y,prepareSources(sources,strength),time,[0,0]);
 }
 
+// Shared final integration for the direct and mixed kernels.
+function applyTrackedTarget(p,tx,ty,maxX,maxY,jump2,alpha,wasTracking){
+  const x=clamp(tx,0,maxX),y=clamp(ty,0,maxY);
+  const dx=x-p.x,dy=y-p.y;
+  if(!wasTracking||!p.tracked||!Number.isFinite(p.x)||!Number.isFinite(p.y)||dx*dx+dy*dy>jump2){
+    p.x=p.px=x;p.y=p.py=y;
+  }else{
+    p.px=p.x;p.py=p.y;p.x+=dx*alpha;p.y+=dy*alpha;
+  }
+  p.vx=p.vy=0;p.tracked=true;
+}
 export class ParticleEngine {
   constructor(width, height, count = 1400, seed = 42) {
     this.seed = seed >>> 0;
@@ -202,8 +213,11 @@ export class ParticleEngine {
     const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
     const radius=clamp(Math.min(this.width,this.height)*.085*(.8+strength/6),24,90);
     const alpha=1-Math.exp(-dt/.09),speed=.35+.55*strength;
-    const n=this.particles.length,tx=this.targetX,ty=this.targetY;
-    tx.fill(0,0,n);ty.fill(0,0,n);
+    const particles=this.particles,order=this.slotOrder,n=particles.length,tx=this.targetX,ty=this.targetY;
+    const maxX=Math.max(0,this.width-.001),maxY=Math.max(0,this.height-.001),jump2=(2.5*radius)**2;
+    const single=modes.length===1;
+    // The usual case integrates directly: no target-buffer clearing or second particle pass.
+    if(!single){tx.fill(0,0,n);ty.fill(0,0,n);}
     for(const mode of modes){
       let offset=.12,slope=.62,ratio=1,dy=0,angle=0,weighted=false;
       switch(mode.effect){
@@ -216,25 +230,32 @@ export class ParticleEngine {
         case "particle-network": offset=.25;slope=.95;break;
       }
       const c=Math.cos(angle),s=Math.sin(angle),w=mode.weight/totalMix;
-      let j=0;
-      for(const i of this.slotOrder){
-        const p=this.particles[i],threshold=p.slot*mode.total;
-        while(j<mode.points.length-1&&mode.points[j].cumulative<=threshold)j++;
-        const anchor=mode.points[j];
-        const rx=radius*(offset+slope*p.spread)*(weighted?anchor.root:1);
+      const points=mode.points,total=mode.total;
+      let j=0,anchor=points[0],root=weighted?anchor.root:1;
+      if(single){
+        for(let k=0;k<n;k++){
+          const p=particles[order[k]],threshold=p.slot*total;
+          while(j<points.length-1&&anchor.cumulative<=threshold){
+            anchor=points[++j];root=weighted?anchor.root:1;
+          }
+          const rx=radius*(offset+slope*p.spread)*root;
+          const x=anchor.x+(p.cos*c-p.sin*s)*rx;
+          const y=anchor.y+(p.sin*c+p.cos*s)*rx*ratio+dy;
+          applyTrackedTarget(p,x,y,maxX,maxY,jump2,alpha,wasTracking);
+        }
+        return;
+      }
+      for(let k=0;k<n;k++){
+        const i=order[k],p=particles[i],threshold=p.slot*total;
+        while(j<points.length-1&&anchor.cumulative<=threshold){
+          anchor=points[++j];root=weighted?anchor.root:1;
+        }
+        const rx=radius*(offset+slope*p.spread)*root;
         tx[i]+=(anchor.x+(p.cos*c-p.sin*s)*rx)*w;
         ty[i]+=(anchor.y+(p.sin*c+p.cos*s)*rx*ratio+dy)*w;
       }
     }
-    const maxX=Math.max(0,this.width-.001),maxY=Math.max(0,this.height-.001),jump2=(2.5*radius)**2;
-    for(let i=0;i<n;i++){
-      const p=this.particles[i],x=clamp(tx[i],0,maxX),y=clamp(ty[i],0,maxY);
-      const jump=!wasTracking||!p.tracked||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
-        (p.x-x)**2+(p.y-y)**2>jump2;
-      if(jump){p.x=p.px=x;p.y=p.py=y;}
-      else {p.px=p.x;p.py=p.y;p.x+=(x-p.x)*alpha;p.y+=(y-p.y)*alpha;}
-      p.vx=p.vy=0;p.tracked=true;
-    }
+    for(let i=0;i<n;i++)applyTrackedTarget(particles[i],tx[i],ty[i],maxX,maxY,jump2,alpha,wasTracking);
   }
   step(dt, sources = [], effect = "attraction", strength = 1.2) {
     dt = clamp(finite(dt, 0), 0, MAX_DT);
