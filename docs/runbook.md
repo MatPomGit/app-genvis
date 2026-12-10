@@ -1,6 +1,6 @@
 # Runbook
 
-**Status: PROTOTYPE / NOT_DEPLOYED.** Lokalny prototyp bez kamery: `python -m http.server 8000 --bind 127.0.0.1 --directory src/web`, następnie http://127.0.0.1:8000. Zakończenie: Ctrl+C. Bez npm i instalacji pakietów wykonawczych. `node --test tests/web/particles.test.mjs` uruchamia testy rdzenia.
+**Status: PROTOTYPE / 0.5.0 DEPLOYED.** Lokalny prototyp bez kamery: `python -m http.server 8000 --bind 127.0.0.1 --directory src/web`, następnie http://127.0.0.1:8000. Zakończenie: Ctrl+C. Bez npm i instalacji pakietów wykonawczych. `node --test tests/web/particles.test.mjs` uruchamia testy rdzenia.
 
 Kamera: `python scripts/prepare_genvis.py` przygotowuje testowy build w build/genvis (wymaga npm i dostępu do sieci); następnie `python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis`. Jeśli katalog istnieje, przenieś poprzedni build przed ponowieniem. Raport asset-report.json zawiera obliczone hashe; build odrzuca brak pinu lub niezgodność pakietu/modelu. Raport nie jest zatwierdzeniem dystrybucji. Pauza, ukrycie karty lub zamknięcie strony zatrzymują kamerę; pierwsza próba uruchomienia jest automatyczna, wymaga zgody przeglądarki. Po przygotowaniu modelu wykonaj `python scripts/prepare_genvis_pages.py`. Kandydat build/genvis-pages jest odrębnym, lokalnym artefaktem. `GENVIS_REAL_ASSETS=1 python -m unittest discover -s tests -p test_web_assets.py -v` uruchamia smoke trzech modeli na syntetycznym Canvas z tego artefaktu. Lokalna aplikacja na localhost; publiczna wersja na HTTPS. Brak procesu backendowego i bazy. Użytkownik końcowy otwiera zatwierdzony adres w przeglądarce.
 
@@ -22,7 +22,7 @@ Audyt telemetrii: GENVIS_REAL_ASSETS=1 GENVIS_LONG_PRIVACY=1 python -m unittest 
 
 Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jest przypięte i weryfikowane, kolejne uruchomienia korzystają z cache według zawartości. Opcjonalnie --cursor-only, --no-browser, --port. Serwer nasłuchuje wyłącznie na 127.0.0.1. Jeśli cache jest uszkodzony, przenieś wskazany katalog build/local przed ponowieniem. Ctrl+C kończy serwer. To alternatywa lokalna przed autoryzowanym Pages, nie publiczny deployment.
 
-Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe landmarki i białe celowniki w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Brak detekcji oznacza fallback do kursora, nie dowód rozpoznania. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
+Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe kontury w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Przy aktywnej kamerze bez detekcji grafika gaśnie. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
 
 Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback jest oznaczony w nagłówku. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
 
@@ -30,10 +30,12 @@ Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych 
 
 Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowania, także bez nowych klatek wideo. Awaria lub timeout kończy sesję i zwalnia zasoby; ponowienie wymaga działania użytkownika. Regresje Node oraz nowy exact-HEAD CI są wymagane.
 
-0.3.0: Gravity przyciąga lokalnie i opada; Light Painting rysuje długie smugi, pinch zwiększa siłę przy palcu wskazującym; Particle Hands skupia cząsteczki przy próbkach dłoni. Przy braku dłoni działają inne dostępne punkty, kursor lub pole autonomiczne. Sprawdź każdy efekt w panelu zaawansowanym, płynność przejść, utratę i powrót dłoni oraz reset.
+0.3.0: Gravity przyciąga lokalnie i opada; Light Painting rysuje długie smugi, pinch zwiększa siłę przy palcu wskazującym; Particle Hands skupia cząsteczki przy próbkach dłoni. Przy braku dłoni działają inne dostępne obserwacje. Sprawdź każdy efekt w panelu zaawansowanym, płynność przejść, utratę i powrót dłoni oraz reset.
 
 Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego pola; utrata detekcji uruchamia fallback. Pinch po przerwie dłuższej od TTL rozpoczyna świeżą detekcję.
 
 0.5.0: wybierz Network w zaawansowanym panelu, sprawdź połączenia i ruch; Balanced przywraca domyślną konfigurację Auto. Ręczne suwaki oznaczają Custom. Nagłówek podaje procent skali bufora. Benchmark: node --test tests/web/particles.test.mjs, rekord GENVIS_CORE_BENCHMARK zawiera mean/p95 w ms, 30 próbek po 12 rozgrzewkowych, osiem efektów dla 1400 i 5000 cząsteczek, 14/18 źródeł. CI wypisuje JSON. To koszt rdzenia i generacji grafu, nie FPS renderera ani latencja kamery.
 
 Naprawa publikacji 2026-12-10: po udokumentowanym audycie obecnych pinów jedyna flaga distribution_approved ma wartość true. Run workflow z main pozostaje bez parametrów. Przy zmianie pinów ponów ocenę; nie edytuj hashy ani CSP w celu obejścia błędu.
+
+0.5.1: przesuń dłoń z lewej na prawą stronę, a następnie wyjdź z kadru. Skupiska powinny podążać lokalnie za obserwacjami i zniknąć po ich wygaśnięciu. Nagłówek podaje efekt i tryb. Przy wyłączonej kamerze sprawdź to samo kursorem. Zrzut z 0.5.0 dokumentuje 38 FPS CPU; fizyczna walidacja poprawki pozostaje otwarta.

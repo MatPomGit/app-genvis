@@ -18,8 +18,8 @@ function showDiagnostics(now,tracked){
   if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
-  diagnosticRenderer.draw(width,height,groups,tracked);
-  const message=tracked.length?`Detekcja: dłoń ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0} · punkty siły ${tracked.length}`:"Brak detekcji · aktywny tryb kursora";
+  diagnosticRenderer.draw(width,height,groups,[]);
+  const message=tracked.length?`Wykryto: dłonie ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0}`:"Pokaż dłoń, twarz lub sylwetkę przed kamerą";
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
 const settings = {...PRESETS.balanced};
@@ -31,7 +31,8 @@ const quality = new AdaptiveQuality(settings.count);
 const smoothers = new Map();
 const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
-let width = 1, height = 1, appliedScale=1;
+let width = 1, height = 1, appliedScale=1, inputKind="idle";
+const effectInfo=el("effectInfo");
 const video=el("webcam"), cameraButton=el("camera"), preview=el("preview");
 let cameraMessage="Tryb kursora";
 const camera=new CameraController({video,createDetector:loadPreferredTracker,requestStream:options=>navigator.mediaDevices.getUserMedia(options),onState:(state,message)=>{
@@ -62,6 +63,10 @@ diagnosticsButton.addEventListener("click",()=>{
 });
 
 function paint(clear = false, dt = 1/60) {
+  if(!engine.tracking){
+    if(clear||canvas.dataset.input!=="idle"){ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);}
+    canvas.dataset.links="0";return;
+  }
   if (clear) {ctx.fillStyle=bg;}
   else {
     const light=engine.effectWeight("light-painting");
@@ -140,10 +145,15 @@ function tick(now) {
   const t=engine.time;
   const effect=resolveEffect(settings.effect,t);
   const sampled=camera.sample(now,width,height,effect);
-  const fallback=pointer.active?[pointer]:[{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
+  const cameraEngaged=camera.state==="active"||camera.state==="starting";
+  const fallback=!cameraEngaged&&pointer.active?[pointer]:[];
+  const nextInput=sampled.length?"camera":fallback.length?"cursor":"idle";
+  const inputChanged=nextInput!==inputKind;
+  if(inputChanged)engine.clearTracking();
+  inputKind=nextInput;
   const tracked=[];
   const span=Math.hypot(width,height);
-  engine.step(dt,mode=>{
+  engine.stepTracked(dt,mode=>{
     if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
     const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
     const weight=engine.effectWeight(mode);
@@ -152,7 +162,11 @@ function tick(now) {
   },effect,settings.force);
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
   if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
-  paint(false,dt);
+  const effectName=Array.from(el("effect").options).find(o=>o.value===engine.effect)?.textContent??engine.effect;
+  const info=effectName+" · "+(engine.tracking?(cameraEngaged?"sterowanie ciałem":"sterowanie kursorem"):(cameraEngaged?"oczekuję na detekcję":"porusz kursorem"));
+  if(effectInfo.textContent!==info)effectInfo.textContent=info;
+  paint(inputChanged,dt);
+  canvas.dataset.input=engine.tracking?inputKind:"idle";
   showDiagnostics(now,tracked);
   frame=requestAnimationFrame(tick);
 }
@@ -209,7 +223,7 @@ el("preset").addEventListener("change",()=>{
   if(paused)paint(true);
 });
 el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
-el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);smoothers.clear();pointer.active=false;if(appliedScale!==quality.scale)resizeBuffers();else paint(true);});
+el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);smoothers.clear();pointer.active=false;inputKind="idle";if(appliedScale!==quality.scale)resizeBuffers();else paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{
     if(document.fullscreenElement) await document.exitFullscreen();

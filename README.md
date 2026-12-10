@@ -1,6 +1,6 @@
 # Generative Vision Studio
 
-**app-genvis | 0.5.0 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
+**app-genvis | 0.5.1 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
@@ -50,10 +50,12 @@ python scripts/roadmap_progress.py
 
 Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie jest aplikacją GenVis. Zobacz [testy](docs/testing.md), [prywatność](docs/privacy.md), [wydania](docs/releases.md) i [politykę Pages](docs/pages.md).
 
-Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte punkty i kontury twarzy z tęczówkami, fioletowy szkielet ciała i białe celowniki rzeczywistych punktów siły. Status odróżnia brak detekcji i fallback kursora. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
+Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte kontury twarzy i tęczówki, fioletowy szkielet ciała. Status pokazuje aktualny efekt oraz źródło sterowania. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
 
 Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
 
 Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z histerezą, przejścia sił przez 1,2 s z aktualnymi źródłami każdego pola; pinch wygasa z obserwacją. Gravity dodaje pole opadania i lokalną grawitację; Light Painting korzysta z palca wskazującego, pinch wzmacnia oddziaływanie i smugi są dłuższe; Particle Hands przyciąga do najbliższego punktu dłoni (nadgarstek, opuszki, środek). Przy braku dłoni automatycznie korzysta z pozostałych modalności lub kursora. Parametry mają charakter artystyczny. Zakres 0.3.0 scalono; CI main 48592966635 PASS. Fizyczna kamera pozostaje do weryfikacji.
 
 0.4.0–0.5.0: Particle Network łączy pobliskie cząsteczki w promieniu 72 px, reaguje na dotychczasowe źródła i uczestniczy w cyklu Auto. W zwiniętym panelu dostępne są presety Balanced, Calm, Energy, Network i Light oraz sześć palet (Aurora, Ember, Ocean, Neon, Monochrome, Solar). Ręczna zmiana oznacza własne ustawienia. Presety są wbudowane, bez zapisu. Adaptacyjna jakość reguluje liczbę cząsteczek, skalę Canvas (55–100% limitu bazowego) i limit krawędzi. Benchmark rdzenia raportuje czasy dla ośmiu trybów i 1400/5000 cząsteczek; CI 0.5.0 na main (48603297598) zakończyło się pomyślnie.
+
+0.5.1: wszystkie osiem efektów tworzy lokalne skupiska wokół aktualnych obserwacji dłoni, twarzy i ciała. Przemieszczenie obserwacji przesuwa skupisko; przy utracie detekcji grafika znika. Po wyłączeniu kamery grafika podąża za kursorem. Dotychczasowy rdzeń globalnych pól pozostaje wyłącznie referencją testów. Podgląd 0.5.0 opublikowano w CI 48611782023; poprawka 0.5.1 wymaga nowej weryfikacji.

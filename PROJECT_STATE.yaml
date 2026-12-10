@@ -6,12 +6,12 @@ programme: null
 owner: Mateusz Pomianek
 updated: "2026-12-10"
 lifecycle: scaffold
-evidence_status: partial # 0.5.0 main CI 48603297598 PASS; deployment fix CI pending
+evidence_status: partial # 0.5.0 deployed (48611782023); 0.5.1 correction pending CI
 device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
-source_version: 0.5.0
-next_action: verify_pages_fix_and_publish_preview
+source_version: 0.5.1
+next_action: verify_live_tracking_correction_and_publish
 blockers:
   - verify_current_ci_and_technical_review
   - verify_pages_source_and_actual_platform_rules

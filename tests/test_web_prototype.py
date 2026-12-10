@@ -86,7 +86,7 @@ frame.addEventListener('load',async()=>{
   check(d.getElementById('countValue').value==='200'&&preset.value==='custom','count/custom preset');
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-  check(pixels.some((v,i)=>i%4!==3&&v>80),'no visible particles');
+  check(!pixels.some((v,i)=>i%4!==3&&v>80),'idle canvas should be empty');
   // Exercise actual animation, not only select changes while paused.
   const errors=[];
   w.addEventListener('error',e=>errors.push(String(e.message)));
@@ -96,14 +96,42 @@ frame.addEventListener('load',async()=>{
     select.value=id;select.dispatchEvent(new w.Event('change'));
     d.getElementById('reset').click();
     const before=canvas.toDataURL();
+    const box=canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new w.PointerEvent('pointermove',{clientX:box.left+box.width*.3,clientY:box.top+box.height*.5}));
     pause.click();check(pause.getAttribute('aria-pressed')==='false','resume '+id);
     for(let i=0;i<8;i++)await nextFrame();
-    check(canvas.dataset.effect===id,'effect not rendered '+id);
+    check(canvas.dataset.effect===id&&canvas.dataset.input==='cursor','effect not rendered '+id);
     check(canvas.toDataURL()!==before,'static canvas '+id);
     if(id==='particle-network')check(Number(canvas.dataset.links)>0,'network edges not rendered');
     check(errors.length===0,'runtime error '+errors.join('; '));
+    canvas.dispatchEvent(new w.PointerEvent('pointerleave'));
+    for(let i=0;i<4;i++)await nextFrame();
+    check(canvas.dataset.input==='idle','input loss '+id);
+    const idle=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    check(!idle.some((v,i)=>i%4!==3&&v>80),'ghost particles '+id);
     pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
   }
+  // Verify spatial response, rather than only animation/pixel differences.
+  select.value='attraction';select.dispatchEvent(new w.Event('change'));
+  d.getElementById('reset').click();
+  const box=canvas.getBoundingClientRect();
+  const move=x=>canvas.dispatchEvent(new w.PointerEvent('pointermove',{clientX:box.left+box.width*x,clientY:box.top+box.height*.5}));
+  const centroid=()=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let sum=0,n=0;
+    for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>80){sum+=(i/4)%canvas.width;n++;}
+    check(n>0,'no visible tracking response');
+    return sum/n/canvas.width;
+  };
+  move(.25);pause.click();
+  for(let i=0;i<12;i++)await nextFrame();
+  const left=centroid();
+  move(.75);
+  for(let i=0;i<30;i++)await nextFrame();
+  const right=centroid();
+  check(left<.4&&right>.6&&right-left>.25,'graphics fail to follow input '+left+' '+right);
+  canvas.dispatchEvent(new w.PointerEvent('pointerleave'));
+  pause.click();
   select.value='auto';select.dispatchEvent(new w.Event('change'));
   advanced.querySelector('summary').click();
   check(collapsed(),'advanced controls hidden again');
