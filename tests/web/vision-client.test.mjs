@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {WorkerVisionTracker,loadWorkerVisionTracker} from "../../src/web/vision-client.mjs";
+import {WorkerVisionTracker,loadWorkerVisionTracker,captureOptions,loadPreferredTracker} from "../../src/web/vision-client.mjs";
 const turn=()=>new Promise(resolve=>setImmediate(resolve));
 function fake(){
   let terminated=0,closed=0;
@@ -79,4 +79,40 @@ test("health check detects fatal messages and timeouts without a new capture",as
   f.worker.onmessage({data:{type:"fatal"}});
   assert.throws(()=>f.tracker.checkHealth(1),/unavailable/);
   assert.equal(f.messages.length,1);f.tracker.close();
+});
+
+test("CPU bitmap scaling preserves aspect and GPU retains original frame",()=>{
+  assert.deepEqual(captureOptions({videoWidth:640,videoHeight:480},"CPU"),{resizeWidth:480,resizeHeight:360,resizeQuality:"low"});
+  assert.deepEqual(captureOptions({width:480,height:640},"GPU/CPU"),{resizeWidth:360,resizeHeight:480,resizeQuality:"low"});
+  assert.equal(captureOptions({width:640,height:480},"GPU"),undefined);
+  assert.equal(captureOptions({width:320,height:240},"CPU"),undefined);
+});
+test("worker freshness is based on the original observation, not the last missing result",async()=>{
+  const f=fake(),t=f.tracker;
+  t.detectSources({},100,"flow");await turn();
+  const id=f.messages[0].data.id;
+  const task={kind:"hand",active:true,at:100,observedAt:0,missing:true,points:[{x:.3,y:.4,weight:1,kind:"hand",active:true}],landmarks:[[{}]],delegate:"CPU",costMs:12};
+  f.worker.onmessage({data:{type:"result",id,epoch:0,tasks:[task]}});
+  assert.equal(t.status(100).hand.held,true);assert.equal(t.inferenceCost,12);
+  assert.ok(t.sources(150,"flow").length);
+  assert.deepEqual(t.sources(151,"flow"),[]);
+  assert.deepEqual(t.diagnostics(151),{});
+  t.close();
+});
+
+test("preferred tracker retries CPU worker before synchronous fallback",async()=>{
+  const attempts=[],cpu={executionMode:"worker",backend:"CPU"};
+  const tracker=await loadPreferredTracker(()=>false,{
+    workerAvailable:true,guard(){},workerLoader:async(c,options)=>{
+      attempts.push(options?.preferGPU??true);
+      if(!options)throw Error("GPU startup failed");
+      return cpu;
+    },mainLoader(){throw Error("must not fall back to UI");}
+  });
+  assert.equal(tracker,cpu);assert.deepEqual(attempts,[true,false]);
+  const main={};
+  const fallback=await loadPreferredTracker(()=>false,{
+    workerAvailable:true,guard(){},workerLoader:async()=>{throw Error("worker unavailable");},mainLoader:async()=>main
+  });
+  assert.equal(fallback.executionMode,"main");assert.equal(fallback.backend,"CPU");
 });

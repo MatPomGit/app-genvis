@@ -39,3 +39,6 @@ header button{pointer-events:auto;font-size:12px;padding:6px 9px}
 #diagnostics:disabled{opacity:.5;cursor:default}
 
 #perfInfo{font-variant-numeric:tabular-nums;color:#aab8cb}
+
+#appVersion{font-size:11px;color:#aab8cb}
+@media(min-width:701px){main{height:100dvh;overflow:hidden}#stage{height:100dvh}aside{max-height:100dvh;overflow-y:auto}}

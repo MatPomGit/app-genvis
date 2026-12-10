@@ -83,7 +83,7 @@ try {
       workerCsp.violations.filter(v=>v==='connect-src').length<2||
       !workerCsp.violations.some(v=>v.startsWith('script-src')))throw Error('worker CSP not enforced '+JSON.stringify(workerCsp));
   }finally{probeWorker.terminate();}
-  const detector=await loadVisionTracker();
+  const detector=await loadVisionTracker(()=>false,undefined,{cpuSegmentation:true});
   if(detector.tasks.length!==3)throw Error('not all three models loaded');
   const canvas=document.createElement('canvas');canvas.width=320;canvas.height=240;
   canvas.getContext('2d').fillRect(0,0,320,240);
@@ -240,6 +240,7 @@ try {
   await wait(()=>perf.dataset.inference==='worker'&&Number(perf.dataset.sampled)===3,'worker did not exercise all three models');
   const overlay=d.getElementById('trackingOverlay'),toggle=d.getElementById('diagnostics'),info=d.getElementById('trackingInfo');
   await wait(()=>!overlay.hidden&&!info.hidden,'diagnostics visible with camera');
+  assert(info.textContent.includes('Dłonie:')&&info.textContent.includes('twarz:')&&info.textContent.includes('ciało:'),'per-modality status');
   assert(!toggle.disabled&&toggle.getAttribute('aria-pressed')==='true','diagnostics enabled');
   toggle.click();assert(overlay.hidden&&info.hidden,'diagnostics disable clears display');
   toggle.click();await wait(()=>!overlay.hidden,'diagnostics reenabled');
@@ -267,7 +268,8 @@ try {
   assert(button.getAttribute('aria-pressed')==='true'&&active.every(t=>t.readyState==='live'),'UI camera stopped during timing');
   const sorted=[...frames].sort((a,b)=>a-b);
   const mean=frames.reduce((a,b)=>a+b,0)/frames.length;
-  const metrics={frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS',worker_csp:'PASS',worker_positive:workerPositive};
+  assert(Number.isFinite(Number(perf.dataset.renderMs))&&Number.isFinite(Number(perf.dataset.particleMs)),'render timing diagnostics');
+  const metrics={render_cpu_ms:Number(perf.dataset.renderMs),particle_cpu_ms:Number(perf.dataset.particleMs),frames:frames.length,mean_frame_ms:mean,p95_frame_ms:sorted[Math.ceil(sorted.length*.95)-1],observed_raf_fps:1000/mean,worker_inference:'PASS',automatic_camera:'PASS',worker_csp:'PASS',worker_positive:workerPositive};
   pause.click();await stopped(active);
   assert(overlay.hidden&&info.hidden&&toggle.disabled,'diagnostics cleared on pause');
   active=await start();

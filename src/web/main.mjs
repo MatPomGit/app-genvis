@@ -1,4 +1,4 @@
-import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother,PALETTES,PRESETS,networkLinks} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother,PALETTES,PRESETS,networkLinks,particleVisualProfile} from "./particles.mjs";
 import {CameraController,shouldAutoStartCamera} from "./hands.mjs";
 import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
@@ -14,17 +14,23 @@ function clearDiagnostics(){
   if(!overlay.hidden)overlayCtx.clearRect(0,0,width,height);
   diagnosticRenderer.reset();overlay.hidden=true;trackingInfo.hidden=true;
 }
-function showDiagnostics(now,trackedCount){
+function showDiagnostics(now){
   if(!diagnosticsEnabled||camera.state!=="active"){clearDiagnostics();return;}
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
   diagnosticRenderer.draw(width,height,groups,[]);
-  const message=trackedCount?`Wykryto: dłonie ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0}`:"Pokaż dłoń, twarz lub sylwetkę przed kamerą";
+  const status=camera.trackingStatus(now);
+  const label=kind=>{
+    const t=status[kind];
+    return !t?.available?"niedostępne":t.held?"chwilowa przerwa":t.detected?"wykryto":"oczekiwanie";
+  };
+  const message=`Dłonie: ${label("hand")} · twarz: ${label("face")} · ciało: ${label("pose")}`;
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
 const settings = {...PRESETS.balanced};
 const palettes = PALETTES;
 const bg = "#080b14";
+let bucketCount=-1,bucketParticles=null,renderMs=0,particleMs=0;
 const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
 const quality = new AdaptiveQuality(settings.count);
@@ -64,10 +70,10 @@ diagnosticsButton.addEventListener("click",()=>{
 });
 
 function paint(clear = false, dt = 1/60) {
+  const started=performance.now(),profile=particleVisualProfile(engine.effectMix);
   if (clear) {ctx.fillStyle=bg;}
   else {
-    const light=engine.effectWeight("light-painting");
-    const trail=settings.trail+(Math.max(settings.trail,0.985)-settings.trail)*light;
+    const trail=Math.min(profile.trail,settings.trail);
     const opacity = 1 - Math.pow(trail, Math.max(0.001,dt*60));
     ctx.fillStyle = "rgba(8,11,20," + opacity + ")";
   }
@@ -87,19 +93,29 @@ function paint(clear = false, dt = 1/60) {
   }
   const linksLabel=String(linkCount);
   if(canvas.dataset.links!==linksLabel)canvas.dataset.links=linksLabel;
-  ctx.lineWidth=settings.size;
+  ctx.lineWidth=settings.size*profile.size;
   ctx.lineCap="round";
-  for(const bucket of colorBuckets)bucket.length=0;
-  for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
+  const maxLength=profile.length,maxLength2=maxLength*maxLength;
+  if(bucketParticles!==engine.particles||bucketCount!==engine.particles.length){
+    for(const bucket of colorBuckets)bucket.length=0;
+    for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
+    bucketParticles=engine.particles;bucketCount=engine.particles.length;
+  }
   for (let color=0;color<palette.length;color++) {
     ctx.strokeStyle=palette[color];
     ctx.beginPath();
     for (const p of colorBuckets[color]) {
-      ctx.moveTo(p.px,p.py);
-      ctx.lineTo(p.x === p.px && p.y === p.py ? p.x+0.2 : p.x,p.y);
+      const dx=p.x-p.px,dy=p.y-p.py;
+      const length2=dx*dx+dy*dy;
+      if(length2>maxLength2){
+        const scale=maxLength/Math.sqrt(length2);
+        ctx.moveTo(p.x-dx*scale,p.y-dy*scale);
+      }else ctx.moveTo(p.px,p.py);
+      ctx.lineTo(length2<.04?p.x+.5:p.x,p.y);
     }
     ctx.stroke();
   }
+  renderMs+=.1*(performance.now()-started-renderMs);
 }
 function resize() {
   const box=canvas.getBoundingClientRect();
@@ -132,10 +148,15 @@ function tick(now) {
     if(appliedScale!==quality.scale)resizeBuffers();
     if(quality.fps!==null){
       const mode=camera.detector?.executionMode;
-      const backend=mode==="worker"?"Worker "+camera.detector.backend:mode==="main"?"CPU": "";
-      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"");
-      perfInfo.dataset.inference=mode??"";
-      perfInfo.dataset.sampled=String(camera.detector?.sampledModels??0);
+      const backend=mode==="worker"?"worker "+camera.detector.backend:mode==="main"?"CPU (wątek UI)":"";
+      const cost=camera.detector?.inferenceCost,response=camera.detector?.responseMs;
+      perfInfo.title="Koszt obliczeń modelu i przesłania wyniku; nie jest to opóźnienie ruch–obraz. Render CPU: "+renderMs.toFixed(1)+" ms; cząsteczki: "+particleMs.toFixed(1)+" ms.";
+      perfInfo.dataset.renderMs=renderMs.toFixed(2);
+      perfInfo.dataset.particleMs=particleMs.toFixed(2);
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"")+(Number.isFinite(cost)&&cost>0?" · model "+Math.round(cost)+" ms":"")+(Number.isFinite(response)?" · wynik "+Math.round(response)+" ms":"");
+      const inference=mode??"",sampledModels=String(camera.detector?.sampledModels??0);
+      if(perfInfo.dataset.inference!==inference)perfInfo.dataset.inference=inference;
+      if(perfInfo.dataset.sampled!==sampledModels)perfInfo.dataset.sampled=sampledModels;
       if(perfInfo.textContent!==label)perfInfo.textContent=label;
     }
   }
@@ -149,14 +170,14 @@ function tick(now) {
   const inputChanged=nextInput!==inputKind;
   if(inputChanged)engine.clearTracking();
   inputKind=nextInput;
-  let trackedCount=0;
   const span=Math.hypot(width,height);
+  const particleStart=performance.now();
   engine.stepTracked(dt,mode=>{
     if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
     const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
-    trackedCount+=points.length;
     return points.length?points:fallback;
   },effect,settings.force);
+  particleMs+=.1*(performance.now()-particleStart-particleMs);
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
   if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
   const effectName=effectNames.get(engine.effect)??engine.effect;
@@ -165,7 +186,7 @@ function tick(now) {
   paint(inputChanged&&engine.tracking,dt);
   const inputLabel=engine.tracking?inputKind:"idle";
   if(canvas.dataset.input!==inputLabel)canvas.dataset.input=inputLabel;
-  showDiagnostics(now,trackedCount);
+  showDiagnostics(now);
   frame=requestAnimationFrame(tick);
 }
 function syncAnimation() {

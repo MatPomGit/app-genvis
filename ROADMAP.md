@@ -82,3 +82,5 @@ PR #8: CI 48425043012 na 8cc3350fe7d476fd19100692b7a5e3b7f8c77f32 potwierdza wor
 0.5.2: ciągła grafika spoczynkowa i optymalizacja rdzenia bez zmiany lokalnej geometrii 0.5.1. Testy porównawcze oraz CI przed publikacją.
 
 0.5.3: CI 48630079979 wykazał regresję 0.5.2 dla 1400 cząsteczek (+85,8% końcowy benchmark) i poprawę dla 5000 (-20,5%). Bezpośrednia integracja pojedynczego efektu oraz sparowany benchmark o dłuższej rozgrzewce i 4 licznościach; nowe wyniki do potwierdzenia.
+
+0.6.0 po audycie nagrania: preferowany worker GPU/CPU, ograniczenie pracy CPU, stabilizacja obserwacji, filtrowanie konturów, profile efektów i prosty interfejs. CI 0.5.3 48651667140 potwierdza przyspieszenie rdzenia dla 850–5000 cząsteczek, nie wydajność fizycznej kamery. WebGL2 po potwierdzeniu kosztu renderera. Cele 60/30 FPS, 1400 cząsteczek i 100 ms wymagają pomiaru sprzętowego.

@@ -1,12 +1,19 @@
-import {fuseSources,loadVisionTracker} from "./vision.mjs";
+import {fuseSources,loadVisionTracker,freshObservation,observationStatus} from "./vision.mjs";
 import {installVisionFetchGuard} from "./hands.mjs";
 
+/** CPU inference receives an aspect-preserving smaller bitmap. */
+export function captureOptions(video,backend){
+  const width=video.videoWidth??video.width,height=video.videoHeight??video.height;
+  if(backend==="GPU"||!(width>0&&height>0)||Math.max(width,height)<=480)return undefined;
+  const scale=480/Math.max(width,height);
+  return {resizeWidth:Math.max(1,Math.round(width*scale)),resizeHeight:Math.max(1,Math.round(height*scale)),resizeQuality:"low"};
+}
 /** Drop frames while busy; render never awaits a detector or an ImageBitmap. */
 export class WorkerVisionTracker{
-  constructor(worker,models,capture=video=>createImageBitmap(video)){
+  constructor(worker,models,capture=(video,options)=>options?createImageBitmap(video,options):createImageBitmap(video)){
     this.worker=worker;this.capture=capture;this.models=models;this.tasks=[];
     this.executionMode="worker";this.closed=false;this.failed=false;this.pending=null;
-    this.serial=0;this.completed=0;this.diagnosticsEnabled=true;this.epoch=0;this.captureFailures=0;
+    this.serial=0;this.completed=0;this.responseMs=null;this.diagnosticsEnabled=true;this.epoch=0;this.captureFailures=0;
     worker.onmessage=({data})=>{
       if(this.closed)return;
       if(data.type==="fatal"){this.failed=true;return;}
@@ -15,8 +22,9 @@ export class WorkerVisionTracker{
         this.pending.timeout=15000;this.tasks=[];return;
       }
       if(data.type!=="result")return;
+      this.responseMs=Math.max(0,performance.now()-this.pending.now);
       this.pending=null;this.completed++;this.captureFailures=0;
-      if(data.reset)this.tasks=[];
+      if(data.reset){this.tasks=[];this.models=data.tasks.map(t=>({kind:t.kind,delegate:t.delegate}));}
       for(const task of data.tasks){
         const value={...task,landmarks:this.diagnosticsEnabled&&data.epoch===this.epoch?task.landmarks:[]};
         const index=this.tasks.findIndex(t=>t.kind===task.kind);
@@ -26,10 +34,11 @@ export class WorkerVisionTracker{
     worker.onerror=()=>{this.failed=true;};
     worker.onmessageerror=()=>{this.failed=true;};
   }
-  get degraded(){return (this.completed?this.tasks.filter(t=>t.active):this.models).length<3;}
+  get currentModels(){return this.models.map(m=>this.tasks.find(t=>t.kind===m.kind)??{...m,active:true});}
+  get degraded(){return this.currentModels.filter(t=>t.active).length<3;}
   get sampledModels(){return this.tasks.filter(t=>t.active&&Number.isFinite(t.at)).length;}
   get backend(){
-    const models=this.completed?this.tasks.filter(t=>t.active):this.models;
+    const models=this.currentModels.filter(t=>t.active);
     const labels=new Set(models.map(t=>t.delegate));
     return labels.size>1?"GPU/CPU":labels.has("GPU")?"GPU":"CPU";
   }
@@ -42,7 +51,7 @@ export class WorkerVisionTracker{
     if(!this.pending){
       const job={id:++this.serial,now,epoch:this.epoch,diagnostics:this.diagnosticsEnabled};
       this.pending=job;
-      Promise.resolve().then(()=>this.closed?null:this.capture(video)).then(bitmap=>{
+      Promise.resolve().then(()=>this.closed?null:this.capture(video,captureOptions(video,this.backend))).then(bitmap=>{
         if(!bitmap){this.captureFailed(job);return;}
         if(this.closed||this.pending!==job){bitmap.close();return;}
         try{this.worker.postMessage({type:"frame",...job,bitmap},[bitmap]);}
@@ -58,7 +67,7 @@ export class WorkerVisionTracker{
   }
   sources(now,effect){
     const groups={};
-    for(const t of this.tasks)if(t.active&&now>=t.at&&now-t.at<=350){
+    for(const t of this.tasks)if(t.active&&freshObservation(t,now)){
       groups[t.kind]=t.points;
       if(t.kind==="pose")groups.silhouette=t.silhouette;
     }
@@ -66,9 +75,11 @@ export class WorkerVisionTracker{
   }
   diagnostics(now){
     const groups={};
-    if(this.diagnosticsEnabled)for(const t of this.tasks)if(t.active&&now>=t.at&&now-t.at<=350)groups[t.kind]=t.landmarks;
+    if(this.diagnosticsEnabled)for(const t of this.tasks)if(t.active&&freshObservation(t,now))groups[t.kind]=t.landmarks;
     return groups;
   }
+  status(now){return observationStatus(this.currentModels,now);}
+  get inferenceCost(){const active=this.tasks.filter(t=>t.active);return active.reduce((s,t)=>s+(t.costMs??0),0)/Math.max(1,active.length);}
   setDiagnostics(enabled){
     enabled=!!enabled;
     if(enabled===this.diagnosticsEnabled)return;
@@ -114,14 +125,22 @@ export async function loadWorkerVisionTracker(cancelled=()=>false,{preferGPU=tru
   }catch(error){worker.terminate();throw error;}
 }
 
-export async function loadPreferredTracker(cancelled=()=>false){
-  installVisionFetchGuard();
-  if(typeof Worker==="function"&&typeof createImageBitmap==="function"){
-    try{return await loadWorkerVisionTracker(cancelled);}
-    catch{/* Older browsers can use the existing bounded CPU path. */}
+export async function loadPreferredTracker(cancelled=()=>false,{
+  workerAvailable=typeof Worker==="function"&&typeof createImageBitmap==="function",
+  workerLoader=loadWorkerVisionTracker,mainLoader=loadVisionTracker,guard=installVisionFetchGuard
+}={}){
+  guard();
+  if(workerAvailable){
+    try{return await workerLoader(cancelled);}
+    catch{
+      if(cancelled())return null;
+      // A GPU-related startup failure must not immediately move inference to the UI thread.
+      try{return await workerLoader(cancelled,{preferGPU:false});}
+      catch{/* Worker support failed twice; bounded synchronous fallback remains available. */}
+    }
   }
   if(cancelled())return null;
-  const tracker=await loadVisionTracker(cancelled);
-  if(tracker){tracker.executionMode="main";tracker.backend="CPU";}
+  const tracker=await mainLoader(cancelled);
+  if(tracker){tracker.executionMode="main";tracker.backend="CPU";tracker.fallbackReason="worker-unavailable";}
   return tracker;
 }

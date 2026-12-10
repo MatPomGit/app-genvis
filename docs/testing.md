@@ -58,6 +58,6 @@ E4 telemetrii: Node sprawdza string, URL, Request, normalizację origin, zachowa
 
 Dowód po stabilizacji: CI 48418719217 na HEAD 79065f3befdccb28b1a484d5cdf8c11d0d1977cf: 104 testy + 1 opt-in osobno PASS, powtórzony smoke 2/2 PASS; 120 próbek, 52.56 FPS, średnio 19.03 ms, p95 33.3 ms, telemetry_fetch_guard PASS, sustained_privacy PASS, 0 naruszeń CSP. Dodatnie kontrole NOT_RUN. Nowy test test_genvis_launcher.py sprawdza rzeczywistą stronę, loopback, MIME i nagłówki; cache i kamera wymagają osobnego sprawdzenia na exact SHA.
 
-Overlay: testy Node geometrii, rzeczywistych markerów siły, TTL, utraty detekcji i wyłączenia; smoke Chromium sprawdza widoczność i pauzę. Syntetyczne fixture nie potwierdzają detekcji fizycznej osoby.
+Overlay: testy geometrii, odrzucania długich krawędzi, TTL/150 ms, utraty detekcji i wyłączenia.
 
-Regresje: capture, delta, CPU recovery, autostart, CSP workera i redirect. Opcjonalne dodatnie fixture przechodzą worker/fuzję/rysowanie. CI pending.
+0.6.0: regresje retry CPU worker, skalowania, maski CPU, zajętej inferencji, wersji UI i ośmiu profili. Smoke mierzy koszt CPU renderu i rdzenia. Dodatnie fixture i fizyczna kamera odrębnie.

@@ -25,6 +25,12 @@ class WebPrototypeTests(unittest.TestCase):
             self.fail(f"{name} missing in CI")
         self.skipTest(f"{name} unavailable locally")
 
+    def test_visible_version_matches_component(self):
+        html = (WEB / "index.html").read_text(encoding="utf-8")
+        version = json.loads((ROOT / "config/component.json").read_text())["version"]
+        self.assertIn(f'id="appVersion">{version}</small>', html)
+        self.assertIn(f'src="./main.mjs?v={version}"', html)
+
     def test_particle_core(self):
         node = self.require_tool("Node", ["node"])
         result = subprocess.run(
@@ -53,6 +59,7 @@ frame.addEventListener('load',async()=>{
   const check=(v,m)=>{if(!v)throw Error(m)};
   const canvas=d.querySelector('canvas'), pause=d.getElementById('pause');
   check(canvas.width>1&&canvas.height>1,'canvas not initialised');
+  check(/^[0-9]+[.][0-9]+[.][0-9]+$/.test(d.getElementById('appVersion').textContent),'visible version');
   if(pause.getAttribute('aria-pressed')!=='true')pause.click();
   check(pause.getAttribute('aria-pressed')==='true','pause');
   check(d.getElementById('camera').getAttribute('aria-pressed')==='false','camera initially off');

@@ -1,13 +1,13 @@
 # Generative Vision Studio
 
-**app-genvis | 0.5.3 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
+**app-genvis | 0.6.0 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
 ## Funkcje prototypu
 
 - Domyślny automatyczny cykl Particle Attraction, Repulsion, Vortex, Flow Field, Gravity, Light Painting, Particle Hands i Particle Network; efekt zmienia się co 20 sekund symulacji.
-- Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki, głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
+- Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki (GPU), głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Automatyczne uruchomienie kamery przy otwarciu widocznej strony, za zgodą przeglądarki; ręczne zatrzymanie i ponowne włączenie. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
@@ -52,7 +52,7 @@ Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie je
 
 Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte kontury twarzy i tęczówki, fioletowy szkielet ciała. Status pokazuje aktualny efekt oraz źródło sterowania. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
 
-Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje FPS, liczbę cząsteczek i backend. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
+Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje wersję, efekt, FPS, liczbę cząsteczek, backend i koszt inferencji. Szczegóły renderu są w podpowiedzi wskaźnika FPS. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
 
 Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z histerezą, przejścia sił przez 1,2 s z aktualnymi źródłami każdego pola; pinch wygasa z obserwacją. Gravity dodaje pole opadania i lokalną grawitację; Light Painting korzysta z palca wskazującego, pinch wzmacnia oddziaływanie i smugi są dłuższe; Particle Hands przyciąga do najbliższego punktu dłoni (nadgarstek, opuszki, środek). Przy braku dłoni automatycznie korzysta z pozostałych modalności lub kursora. Parametry mają charakter artystyczny. Zakres 0.3.0 scalono; CI main 48592966635 PASS. Fizyczna kamera pozostaje do weryfikacji.
 
@@ -62,4 +62,6 @@ Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z his
 
 0.5.2: grafika pozostaje widoczna od startu i po utracie detekcji. Neutralne skupisko powoli obraca się i oddycha; podczas detekcji zachowana jest geometria 0.5.1. Przydział wag przez monotoniczne przejście O(N+M), prekomputacja geometrii oraz bufory wielokrotnego użytku. CI main 48630079979: 5000 cząsteczek średnio -20,5%, 1400 +85,8% względem 0.5.1 (końcowy benchmark).
 
-0.5.3: przy jednym aktywnym efekcie obliczenia celu i aktualizacja położenia odbywają się w jednym przebiegu, bez zerowania buforów. Przy przejściach zachowane jest mieszanie. Benchmark 32 scenariuszy (200/850/1400/5000 cząsteczek, osiem efektów), 180 klatek rozgrzewki i 60 sparowanych bloków po cztery klatki na implementację. Wynik wymaga CI.
+0.5.3: przy jednym aktywnym efekcie obliczenia celu i aktualizacja położenia odbywają się w jednym przebiegu, bez zerowania buforów. Przy przejściach zachowane jest mieszanie. Benchmark 32 scenariuszy (200/850/1400/5000 cząsteczek, osiem efektów), 180 klatek rozgrzewki i 60 sparowanych bloków po cztery klatki na implementację. CI main 48651667140: dla 1400 cząsteczek koszt rdzenia spadł o 41,1%, dla 5000 o 33,5%, dla 200 wzrósł o 27,1% względem 0.5.1 (końcowy benchmark).
+
+0.6.0: CPU worker jest ponawiany przed trybem synchronicznym, wejście CPU ma dłuższy bok do 480 px; CPU domyślnie używa pozy bez kosztownej maski. Krótkie przerwy detekcji do 150 ms od ostatniego dodatniego wyniku są jawnie oznaczone. Kontury są filtrowane, smugi ograniczone, a osiem efektów ma odrębne profile rysowania. Grafika spoczynkowa pozostaje aktywna. Wymaga nowego CI i publikacji.

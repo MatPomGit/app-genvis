@@ -1,5 +1,20 @@
 /** Browser-independent simulation. Positions in CSS px, velocities in px/s, dt in s. */
 export const EFFECTS = Object.freeze(["attraction", "repulsion", "vortex", "flow", "gravity", "light-painting", "particle-hands", "particle-network"]);
+// Visible particle styles complement the distinct local target geometries.
+const visualProfiles=Object.freeze({
+  attraction:[4,1,.94],repulsion:[2,1.3,.89],vortex:[9,.9,.94],flow:[12,.85,.93],
+  gravity:[7,1.1,.92],"light-painting":[24,1.05,.97],
+  "particle-hands":[2,1.45,.88],"particle-network":[3,.8,.90]
+});
+export function particleVisualProfile(mix){
+  if(!mix.length)return {length:4,size:1,trail:.94};
+  let length=0,size=0,trail=0;
+  for(const {effect,weight} of mix){
+    const profile=visualProfiles[effect]??visualProfiles.attraction;
+    length+=profile[0]*weight;size+=profile[1]*weight;trail+=profile[2]*weight;
+  }
+  return {length,size,trail};
+}
 export const AUTO_EFFECT_SECONDS = 20;
 export const EFFECT_TRANSITION_SECONDS = 1.2;
 export const MAX_PARTICLES = 5000;

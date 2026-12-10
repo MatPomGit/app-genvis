@@ -105,7 +105,8 @@ export class CameraController{
       if(!detector)throw Error("No detector available");
       this.detector=detector;
       this.setState("starting","Oczekiwanie na zgodę na kamerę…");
-      const stream=await this.requestStream({audio:false,video:{width:{ideal:640},height:{ideal:480},facingMode:"user"}});
+      const small=detector.executionMode==="main";
+      const stream=await this.requestStream({audio:false,video:{width:{ideal:small?480:640},height:{ideal:small?360:480},frameRate:{ideal:30},facingMode:"user"}});
       if(token!==this.generation){for(const track of stream.getTracks())track.stop();return;}
       this.stream=stream;
       for(const track of stream.getTracks())track.addEventListener("ended",()=>{
@@ -129,13 +130,17 @@ export class CameraController{
     if(this.state!=="active"||!Number.isFinite(now)||now<this.lastInference||now-this.lastInference>250)return {};
     return this.detector?.diagnostics?.(now)??{};
   }
+  trackingStatus(now){
+    const fresh=this.state==="active"&&Number.isFinite(now)&&now>=this.lastInference&&now-this.lastInference<=250;
+    return this.detector?.status?.(fresh?now:Infinity)??{};
+  }
   sample(now,width,height,effect="attraction"){
     if(this.state!=="active"||!Number.isFinite(now)||now<0||now<this.lastInference)return [];
     // Check worker health even when the video has stopped producing frames.
     try{this.detector?.checkHealth?.(now);}
     catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     if(now-this.lastInference>250){this.hands=[];this.gestures.reset();}
-    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
+    if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&!this.detector.pending&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
       this.lastFrame=this.video.currentTime;
       try{
         if(this.detector.detectSources){
