@@ -85,6 +85,7 @@ export class VisionTracker{
       const task=this.tasks[index];
       if(!task.detector||task.frame===frameId||now-task.at<task.period)continue;
       this.cursor=(index+1)%this.tasks.length;
+      if(task.kind==="hand"&&now-task.at>350)this.gestures.reset();
       task.frame=frameId;task.at=now;
       try{
         if(task.kind==="pose"){
@@ -100,6 +101,7 @@ export class VisionTracker{
         }
       }catch{
         task.points=[];task.silhouette=[];task.landmarks=[];
+        if(task.kind==="hand")this.gestures.reset();
         try{task.detector.close();}catch{}
         task.detector=null;
       }

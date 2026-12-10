@@ -152,3 +152,26 @@ test("pinch has hysteresis and clears after loss",()=>{
   assert.deepEqual(tracker.update([]),[]);
   assert.equal(read(0.45).pinched,false);
 });
+
+test("camera cached geometry reweights without inference and expires with the frame",async()=>{
+  const f=fake();let calls=0;
+  f.detector.detectSources=()=>{calls++;return [];};
+  f.detector.sources=(now,mode)=>[{x:mode==="light-painting"?.1:.3,y:.2,active:true}];
+  await f.camera.start();
+  assert.equal(f.camera.sample(100,1000,100,"attraction")[0].x,300);
+  assert.equal(f.camera.cachedSources(100,1000,100,"light-painting")[0].x,100);
+  assert.equal(calls,1);
+  assert.deepEqual(f.camera.cachedSources(351,1000,100,"attraction"),[]);
+  f.camera.stop();assert.deepEqual(f.camera.cachedSources(100,1000,100),[]);
+});
+test("plain hand controller clears pinch after a stale frame",async()=>{
+  const f=fake();let ratio=.2;
+  f.detector.detectForVideo=()=>{const p=hand();p[8]={x:p[4].x+ratio*.1,y:p[4].y};return {landmarks:[p]};};
+  await f.camera.start();
+  assert.equal(f.camera.sample(100,100,100)[0].pinched,true);
+  ratio=.45;f.video.currentTime++;
+  assert.equal(f.camera.sample(160,100,100)[0].pinched,true);
+  f.video.currentTime++;
+  assert.equal(f.camera.sample(700,100,100)[0].pinched,false);
+  f.camera.stop();
+});

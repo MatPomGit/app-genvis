@@ -116,3 +116,23 @@ test("automatic light painting and particle hands use live fingertip geometry wi
   for(const effect of ["gravity","light-painting","particle-hands"])assert.equal(fuseSources({face},effect).length,3);
   assert.deepEqual(fuseSources({hand:[{...palm,active:false}]},"particle-hands"),[]);
 });
+
+test("vision hand pinch expires before reacquisition after model TTL",()=>{
+  let ratio=.2;
+  const detector={detectForVideo(){
+    const points=Array.from({length:21},(_,i)=>({x:.3+(i===9?.1:0),y:.4}));
+    points[8]={x:points[4].x+ratio*.1,y:points[4].y};
+    return {landmarks:[points]};
+  },close(){}};
+  const tracker=new VisionTracker({hand:detector});
+  const video={currentTime:1,width:640,height:480};
+  tracker.detectSources(video,100,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,true);
+  ratio=.45;video.currentTime++;
+  tracker.detectSources(video,160,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,true);
+  assert.deepEqual(tracker.sources(511,"light-painting"),[]);
+  video.currentTime++;tracker.detectSources(video,700,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,false);
+  tracker.close();
+});

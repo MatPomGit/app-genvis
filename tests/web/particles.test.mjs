@@ -172,3 +172,31 @@ test("smoother dampens jitter, follows fast motion, drops lost points and respec
   assert.ok(many.reduce((s,p)=>s+p.weight,0)<=4.000001);
   filter.reset();assert.equal(filter.update([point(80)],1/60,500)[0].x,80);
 });
+
+test("transition mixes each live geometry, including interrupted and automatic selection",async()=>{
+  const {resolveEffect,AUTO_EFFECT_SECONDS}=await import("../../src/web/particles.mjs");
+  const e=new ParticleEngine(1000,400,1,7),dt=1/60,strength=1.2;
+  const palm=[{x:300,y:100,weight:1.3,active:true}];
+  const tip=[{x:100,y:100,weight:.845,active:true}];
+  let lost=false;
+  const calls=[];
+  const get=mode=>{calls.push(mode);return lost?[]:mode==="light-painting"?tip:palm;};
+  const check=mode=>{
+    Object.assign(e.particles[0],{x:200,y:100,vx:0,vy:0});
+    calls.length=0;
+    e.step(dt,get,mode,strength);
+    let ax=0,ay=0;
+    for(const mix of e.effectMix){
+      const [x,y]=fieldForce(mix.effect,200,100,lost?[]:mix.effect==="light-painting"?tip:palm,e.time,strength);
+      ax+=x*mix.weight;ay+=y*mix.weight;
+    }
+    assert.equal(calls.length,e.effectMix.length);
+    assert.deepEqual(new Set(calls),new Set(e.effectMix.map(m=>m.effect)));
+    assert.ok(Math.abs(e.particles[0].vx-ax*dt*Math.exp(-1.5*dt))<1e-9);
+    assert.ok(Math.abs(e.particles[0].vy-ay*dt*Math.exp(-1.5*dt))<1e-9);
+  };
+  check("attraction");
+  check("light-painting");assert.ok(e.particles[0].vx>0,"old attraction must not reverse when geometry switches");
+  check(resolveEffect("auto",4*AUTO_EFFECT_SECONDS));
+  lost=true;check("particle-hands");
+});

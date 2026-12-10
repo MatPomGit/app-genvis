@@ -1,7 +1,7 @@
 """Run dependency-free JS core tests and a synthetic Chromium UI smoke."""
 from __future__ import annotations
 
-import functools
+import json
 import http.server
 import os
 from pathlib import Path
@@ -44,7 +44,7 @@ class WebPrototypeTests(unittest.TestCase):
 <body data-result="pending"><iframe id="app" src="./app-genvis/?camera=off"
 width="800" height="600"></iframe><script>
 const frame=document.getElementById('app');
-frame.addEventListener('load',()=>{
+frame.addEventListener('load',async()=>{
  try {
   const d=frame.contentDocument,w=frame.contentWindow;
   const check=(v,m)=>{if(!v)throw Error(m)};
@@ -78,27 +78,79 @@ frame.addEventListener('load',()=>{
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
   check(pixels.some((v,i)=>i%4!==3&&v>80),'no visible particles');
+  // Exercise actual animation, not only select changes while paused.
+  const errors=[];
+  w.addEventListener('error',e=>errors.push(String(e.message)));
+  w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
+  const nextFrame=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
+  for(const id of ['gravity','light-painting','particle-hands']){
+    select.value=id;select.dispatchEvent(new w.Event('change'));
+    d.getElementById('reset').click();
+    const before=canvas.toDataURL();
+    pause.click();check(pause.getAttribute('aria-pressed')==='false','resume '+id);
+    for(let i=0;i<8;i++)await nextFrame();
+    check(canvas.dataset.effect===id,'effect not rendered '+id);
+    check(canvas.toDataURL()!==before,'static canvas '+id);
+    check(errors.length===0,'runtime error '+errors.join('; '));
+    pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
+  }
+  select.value='auto';select.dispatchEvent(new w.Event('change'));
   advanced.querySelector('summary').click();
   check(collapsed(),'advanced controls hidden again');
   pause.click();check(pause.getAttribute('aria-pressed')==='false','resume');
   document.body.dataset.result='pass';
  }catch(e){document.body.dataset.result='fail';document.body.append(String(e))}
+ await fetch('/__smoke_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000)})});
 });
 </script>""", encoding="utf-8")
-            handler = functools.partial(http.server.SimpleHTTPRequestHandler, directory=tmp)
-            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+            completed = threading.Event()
+            reports = []
+
+            class Handler(http.server.SimpleHTTPRequestHandler):
+                def __init__(self, *args, **kwargs):
+                    super().__init__(*args, directory=tmp, **kwargs)
+
+                def do_POST(self):
+                    if self.path != "/__smoke_result":
+                        self.send_error(404)
+                        return
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < size <= 8192:
+                        self.send_error(400)
+                        return
+                    reports.append(self.rfile.read(size).decode("utf-8"))
+                    self.send_response(204)
+                    self.end_headers()
+                    completed.set()
+
+            with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
                 thread = threading.Thread(target=server.serve_forever, daemon=True)
                 thread.start()
                 try:
-                    result = subprocess.run([
-                        chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage",
-                        "--disable-background-networking", "--no-first-run",
-                        f"--user-data-dir={root / 'chrome-profile'}", "--window-size=1000,800",
-                        "--virtual-time-budget=3000", "--dump-dom",
-                        f"http://127.0.0.1:{server.server_port}/smoke.html",
-                    ], text=True, capture_output=True, timeout=40)
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    self.assertIn('data-result="pass"', result.stdout, result.stdout + result.stderr)
+                    # Real rAF frames; virtual time can finish before compositor frames.
+                    with (root / "chromium.log").open("w+b") as log:
+                        browser = subprocess.Popen([
+                            chrome, "--headless", "--no-sandbox", "--disable-dev-shm-usage",
+                            "--disable-background-networking", "--no-first-run", "--no-proxy-server",
+                            "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1",
+                            f"--user-data-dir={root / 'chrome-profile'}", "--window-size=1000,800",
+                            f"http://127.0.0.1:{server.server_port}/smoke.html",
+                        ], stdout=log, stderr=log)
+                        try:
+                            received = completed.wait(30)
+                        finally:
+                            browser.terminate()
+                            try:
+                                browser.wait(timeout=5)
+                            except subprocess.TimeoutExpired:
+                                browser.kill()
+                                browser.wait(timeout=5)
+                        log.seek(0)
+                        diagnostics = log.read().decode("utf-8", errors="replace")[-12000:]
+                    self.assertTrue(received, "Browser did not report completion: " + diagnostics)
+                    self.assertEqual(len(reports), 1)
+                    report = json.loads(reports[0])
+                    self.assertEqual(report["result"], "pass", str(report) + diagnostics)
                 finally:
                     server.shutdown()
                     thread.join(timeout=5)

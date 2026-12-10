@@ -31,3 +31,5 @@ Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych 
 Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowania, także bez nowych klatek wideo. Awaria lub timeout kończy sesję i zwalnia zasoby; ponowienie wymaga działania użytkownika. Regresje Node oraz nowy exact-HEAD CI są wymagane.
 
 0.3.0: Gravity przyciąga lokalnie i opada; Light Painting rysuje długie smugi, pinch zwiększa siłę przy palcu wskazującym; Particle Hands skupia cząsteczki przy próbkach dłoni. Przy braku dłoni działają inne dostępne punkty, kursor lub pole autonomiczne. Sprawdź każdy efekt w panelu zaawansowanym, płynność przejść, utratę i powrót dłoni oraz reset.
+
+Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego pola; utrata detekcji uruchamia fallback. Pinch po przerwie dłuższej od TTL rozpoczyna świeżą detekcję.

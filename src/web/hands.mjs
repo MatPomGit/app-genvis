@@ -134,7 +134,7 @@ export class CameraController{
     // Check worker health even when the video has stopped producing frames.
     try{this.detector?.checkHealth?.(now);}
     catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
-    if(now-this.lastInference>250)this.hands=[];
+    if(now-this.lastInference>250){this.hands=[];this.gestures.reset();}
     if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
       this.lastFrame=this.video.currentTime;
       try{
@@ -151,10 +151,13 @@ export class CameraController{
         this.lastInference=now;
       }catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     }
-    if(now-this.lastInference>250)return [];
-    // Reweight and expire individual observations even between inference frames.
-    if(this.detector?.sources)this.hands=this.detector.sources(now,effect);
-    return this.hands.map(p=>({...p,x:p.x*width,y:p.y*height}));
+    return this.cachedSources(now,width,height,effect);
+  }
+  // Read only: reuse the same fresh model observations for each active force field.
+  cachedSources(now,width,height,effect="attraction"){
+    if(this.state!=="active"||!Number.isFinite(now)||now<this.lastInference||now-this.lastInference>250)return [];
+    const points=this.detector?.sources?this.detector.sources(now,effect):this.hands;
+    return points.map(p=>({...p,x:p.x*width,y:p.y*height}));
   }
 }
 

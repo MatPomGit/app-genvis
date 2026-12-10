@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: E4 po E7: interpolacja pełnych sił z osobnych aktualnych źródeł, reset pinch po TTL, aktywny smoke trzech nowych efektów.
+
 - 2026-12-10: kandydat 0.3.0 obejmuje zakres 0.2.0: adaptacyjne wygładzanie źródeł, pinch z histerezą i przejścia sił 1,2 s. Gravity, Light Painting, Particle Hands w automatycznym cyklu; smugi światła, opuszki dłoni, zachowany fallback. Bez nowych zależności.
 
 - 2026-12-10: publiczny prototyp badawczy: jedna flaga praw dystrybucyjnych, uproszczony workflow, testy właściwego artefaktu i automatyczny manifest wersji/SHA. Walidacja naukowa oddzielona od publikacji podglądu.

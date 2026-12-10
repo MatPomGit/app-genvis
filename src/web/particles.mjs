@@ -132,15 +132,16 @@ export class ParticleEngine {
     this.updateEffect(effect,dt);
     strength = clamp(finite(strength, 1.2), 0, 3);
     const drag = Math.exp(-1.5 * dt);
-    const prepared = prepareSources(sources,strength);
+    // Resolve each field's current geometry once, never once per particle.
+    const modes=this.effectMix.map(mode=>({...mode,prepared:prepareSources(typeof sources==="function"?sources(mode.effect):sources,strength)}));
     const force = [0,0];
     for (const p of this.particles) {
       if (!Number.isFinite(p.x)||!Number.isFinite(p.y)||!Number.isFinite(p.vx)||!Number.isFinite(p.vy)) {
         Object.assign(p, this.createParticle());
       }
       let ax=0,ay=0;
-      for(const mode of this.effectMix){
-        fieldForcePrepared(mode.effect,p.x,p.y,prepared,this.time,force);
+      for(const mode of modes){
+        fieldForcePrepared(mode.effect,p.x,p.y,mode.prepared,this.time,force);
         ax+=force[0]*mode.weight;ay+=force[1]*mode.weight;
       }
       p.vx = (p.vx + ax * dt) * drag;
