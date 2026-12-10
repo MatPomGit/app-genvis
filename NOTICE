@@ -2,3 +2,29 @@ repo-template-app
 Copyright 2026 Mateusz Pomianek
 
 Original template code and documentation are licensed under Apache License 2.0. Third-party materials retain their own terms. New projects must verify rights to added material.
+
+Third-party materials in the GenVis browser build
+
+MediaPipe Tasks Vision 1.3.0 and Hand Landmarker Full, Face Landmarker,
+Pose Landmarker Lite (float16/1) are distributed unmodified. Copyright
+and license notices from the upstream package are retained in
+vendor/LICENSE and vendor/NOTICE. The upstream project and model records
+identify Apache-2.0; separately licensed components retain their terms.
+
+Publisher sources and license information:
+https://github.com/google-ai-edge/mediapipe/tree/v1.3.0
+https://www.npmjs.com/package/@mediapipe/tasks-vision/v/1.3.0
+https://github.com/google-ai-edge/mediapipe/issues/6355
+https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full
+https://huggingface.co/litert-community/MediaPipe-FaceLandmarker
+https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite
+
+Source access: MediaPipe's tagged public build configuration references
+Eigen ea13a98decd497a8c5588fb5de71b57bcf10d864 (MPL-2.0 and BSD portions):
+https://github.com/google-ai-edge/mediapipe/blob/v1.3.0/WORKSPACE
+https://gitlab.com/libeigen/eigen/-/tree/ea13a98decd497a8c5588fb5de71b57bcf10d864
+These are the public release source references, not an attestation of the
+exact npm WASM build. The published tag's WASM hashes differ from the
+npm package hashes; contact the upstream publisher for artifact-specific
+build provenance and any additional corresponding-source information.
+GenVis does not modify the third-party binaries or model bundles.

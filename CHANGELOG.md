@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: naprawiono blokadę Pages po ponownym audycie licencji przypiętych modeli i SDK; zachowano oryginalne pliki licencyjne, dodano odnośniki w NOTICE. Bez zmian aplikacji, hashy, CSP i workflow.
+
 - 2026-12-10: kandydat 0.5.0 obejmuje Particle Network, pięć presetów, sześć palet, adaptacyjne budżety liczby, rozdzielczości i krawędzi oraz benchmark syntetyczny wszystkich trybów. Bez nowych zależności.
 
 - 2026-12-10: E4 po E7: interpolacja pełnych sił z osobnych aktualnych źródeł, reset pinch po TTL, aktywny smoke trzech nowych efektów.

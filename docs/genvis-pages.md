@@ -17,7 +17,7 @@ Kandydat zawiera wyłącznie frontend, LICENSE/NOTICE i zasoby vendor przypięte
 ## Publikacja jednym uruchomieniem
 
 1. Jednorazowo ustaw Settings > Pages > Source: GitHub Actions. Środowisko github-pages i istniejące ograniczenia GitHub pozostają w mocy; brak dodatkowej procedury zatwierdzania.
-2. Przed scaleniem: zielony CI aktualnego HEAD, techniczny review, udokumentowane prawa dystrybucji zasobów. Jedyna flaga `distribution_approved` znajduje się w config/mediapipe-assets.json; pozostaje false do potwierdzenia praw. Nie żądaj ponownie już udzielonej zgody właściciela.
+2. Przed scaleniem: zielony CI aktualnego HEAD, techniczny review, udokumentowane prawa dystrybucji zasobów. Jedyna flaga `distribution_approved` znajduje się w config/mediapipe-assets.json; jest true dla obecnych pinów na podstawie audytu z 2026-12-10 (docs/dependencies.md); zmiana zasobów wymaga ponownej oceny. Nie żądaj ponownie już udzielonej zgody właściciela.
 3. Actions > GenVis Pages (authorized manual deployment) > Run workflow > main. Bez parametrów. Workflow sprawdza automatyczny SHA i flagę, buduje zamknięty artefakt, uruchamia testy preflight/inventory/pinów i smoke Chromium z realnymi modelami, negatywnym CSP workera i guardem telemetrii. Upload wyłącznie build/genvis-pages; oddzielny job deploy z minimalnymi uprawnieniami. Bez automatycznej publikacji po merge.
 4. Po pierwszym deploy otwórz HTTPS, sprawdź zasoby, interfejs i kamerę za zgodą; zanotuj run, SHA, wersję i ograniczenia. Rollback: przywróć poprzedni sprawdzony artefakt lub wycofaj stronę.
 
@@ -25,4 +25,4 @@ Kandydat zawiera wyłącznie frontend, LICENSE/NOTICE i zasoby vendor przypięte
 
 Dodatnie fixture, fizyczna kamera/GPU, pełne pomiary FPS/latencji, rozszerzony egress i kompatybilność pozostają zadaniami walidacji badawczej, nie bramkami samego podglądu. Syntetyczny smoke i CSP nie są dowodem walidacji fizycznej ani pełnego audytu sieci. Wykryty wyciek, naruszenie licencji lub niesprawny artefakt blokuje publikację. Nie obniżaj CSP. Formalne wydanie i badania na uczestnikach wymagają własnej walidacji i odpowiednich zgód.
 
-**Aktualny bloker:** prawa redystrybucyjne (jedna flaga false). Konfiguracja Pages i HTTPS niezweryfikowane.
+**Stan:** ocena licencyjna obecnych pinów dla prototypu udokumentowana; flaga true. CI poprawki, konfiguracja Pages i runtime HTTPS do potwierdzenia. Rozszerzony audyt pochodzenia WASM pozostaje odrębny.

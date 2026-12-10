@@ -35,3 +35,5 @@ Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowan
 Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego pola; utrata detekcji uruchamia fallback. Pinch po przerwie dłuższej od TTL rozpoczyna świeżą detekcję.
 
 0.5.0: wybierz Network w zaawansowanym panelu, sprawdź połączenia i ruch; Balanced przywraca domyślną konfigurację Auto. Ręczne suwaki oznaczają Custom. Nagłówek podaje procent skali bufora. Benchmark: node --test tests/web/particles.test.mjs, rekord GENVIS_CORE_BENCHMARK zawiera mean/p95 w ms, 30 próbek po 12 rozgrzewkowych, osiem efektów dla 1400 i 5000 cząsteczek, 14/18 źródeł. CI wypisuje JSON. To koszt rdzenia i generacji grafu, nie FPS renderera ani latencja kamery.
+
+Naprawa publikacji 2026-12-10: po udokumentowanym audycie obecnych pinów jedyna flaga distribution_approved ma wartość true. Run workflow z main pozostaje bez parametrów. Przy zmianie pinów ponów ocenę; nie edytuj hashy ani CSP w celu obejścia błędu.

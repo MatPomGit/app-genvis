@@ -74,3 +74,5 @@ PR #8: CI 48425043012 na 8cc3350fe7d476fd19100692b7a5e3b7f8c77f32 potwierdza wor
 2026-12-10, E4 po E7 PR #9: zakres publicznego prototypu uproszczony na polecenie właściciela. Jedna flaga redystrybucji, CI i techniczny review, rzeczywiste reguły GitHub, izolowany artefakt i smoke. Fizyczna kamera, dodatnie fixture, benchmarki i pełna walidacja pozostają otwartymi zadaniami naukowymi oraz kryteriami stabilnego wydania, a nie bramkami podglądu. Aktualny HEAD wymaga CI; stan praw false, Pages niezweryfikowane.
 
 2026-12-10, E4: wspólny kandydat 0.3.0 obejmuje zakres 0.2.0 i 0.3.0. Brak osobnego wydania 0.2.0. Kryteria roadmapy pozostają otwarte do weryfikacji.
+
+2026-12-10: PR #11 scalony, main fe5c62d, CI 48603297598 PASS. Ponowny audyt licencji dla prototypu: dokładne trzy modele LiteRT Community i deklaracja licencyjna SDK, zachowanie LICENSE/NOTICE; flaga dystrybucji true dla obecnych pinów. Rozszerzony audyt WASM, test CI poprawki i runtime Pages pozostają odrębne.
