@@ -239,33 +239,105 @@ test("adaptive quality reduces pixel and edge budgets and recovers with hysteres
   q.setTarget(900);assert.equal(q.count,900);assert.equal(q.scale,1);
 });
 
+// Frozen 0.5.1 live kernel, test-only oracle and paired timing baseline.
+const finite=(n,fallback)=>Number.isFinite(n)?n:fallback;
+const clamp=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+function referenceTracked(dt,sources=[],effect="attraction",strength=1.2){
+    dt=clamp(finite(dt,0),0,MAX_DT);
+    if(!dt)return;
+    effect=EFFECTS.includes(effect)?effect:"attraction";
+    this.updateEffect(effect,dt);
+    strength=clamp(finite(strength,1.2),0,3);
+    const modes=[];
+    for(const mode of this.effectMix){
+      let total=0;
+      const points=[];
+      for(const source of (typeof sources==="function"?sources(mode.effect):sources)){
+        if(!source.active||!Number.isFinite(source.x)||!Number.isFinite(source.y))continue;
+        const weight=clamp(finite(source.weight,1),0,2);
+        if(weight<=0)continue;
+        total+=weight;points.push({x:source.x,y:source.y,weight,cumulative:total});
+      }
+      if(points.length)modes.push({...mode,points,total});
+    }
+    const wasTracking=this.tracking;
+    this.tracking=modes.length>0;
+    if(!this.tracking){
+      for(const p of this.particles){p.px=p.x;p.py=p.y;p.vx=p.vy=0;p.tracked=false;}
+      return;
+    }
+    this.time+=dt;
+    const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
+    const radius=clamp(Math.min(this.width,this.height)*.085*(.8+strength/6),24,90);
+    const alpha=1-Math.exp(-dt/.09);
+    for(let i=0;i<this.particles.length;i++){
+      const p=this.particles[i];
+      // Fixed stratified assignment, not a random reassignment every frame.
+      const slot=((i+.5)*.618033988749895)%1;
+      const phase=i*2.399963229728653;
+      const spread=Math.sqrt(((i+.5)*.754877666246693)%1);
+      let tx=0,ty=0;
+      for(const mode of modes){
+        const threshold=slot*mode.total;
+        const anchor=mode.points.find(q=>q.cumulative>threshold)??mode.points.at(-1);
+        let angle=phase,rx=radius*(.12+.62*spread),ry=rx,dy=0;
+        const speed=.35+.55*strength;
+        switch(mode.effect){
+          case "repulsion": rx=radius*(.65+.65*spread);ry=rx;break;
+          case "vortex": angle+=this.time*speed;rx=radius*(.25+.75*spread);ry=rx;break;
+          case "flow": angle+=this.time*speed*.6;rx=radius*(.3+.9*spread);ry=rx*.45;break;
+          case "gravity": angle+=this.time*speed*.75;rx=radius*.48*spread;ry=radius*.7*spread;dy=radius*.55;break;
+          case "light-painting": rx=radius*(.08+.25*spread)*Math.sqrt(anchor.weight);ry=rx;break;
+          case "particle-hands": rx=radius*(.07+.22*spread);ry=rx;break;
+          case "particle-network": rx=radius*(.25+.95*spread);ry=rx;break;
+        }
+        const w=mode.weight/totalMix;
+        tx+=(anchor.x+Math.cos(angle)*rx)*w;
+        ty+=(anchor.y+Math.sin(angle)*ry+dy)*w;
+      }
+      tx=clamp(tx,0,Math.max(0,this.width-.001));ty=clamp(ty,0,Math.max(0,this.height-.001));
+      const jump=!wasTracking||!p.tracked||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
+        (p.x-tx)**2+(p.y-ty)**2>(2.5*radius)**2;
+      if(jump){p.x=p.px=tx;p.y=p.py=ty;}
+      else {p.px=p.x;p.py=p.y;p.x+=(tx-p.x)*alpha;p.y+=(ty-p.y)*alpha;}
+      p.vx=p.vy=0;p.tracked=true;
+    }
+  }
 test("synthetic core benchmark reports every mode without a timing gate",async()=>{
   const {networkLinks}=await import("../../src/web/particles.mjs");
   const cases=[];
   for(const count of [1400,5000])for(const effect of EFFECTS){
-    const engine=new ParticleEngine(1280,720,count,42);
+    const engine=new ParticleEngine(1280,720,count,42),reference=new ParticleEngine(1280,720,count,42);
     const sources=Array.from({length:effect==="particle-hands"?14:18},(_,i)=>({x:120+i*53,y:180+(i%5)*90,weight:.2,active:true}));
     const step=()=>{
       engine.stepTracked(1/60,sources,effect,1.2);
       return effect==="particle-network"?networkLinks(engine.particles):null;
     };
-    for(let i=0;i<12;i++)step();
-    const times=[];let checks=0,links=0;
+    const baseline=()=>{
+      referenceTracked.call(reference,1/60,sources,effect,1.2);
+      if(effect==="particle-network")networkLinks(reference.particles);
+    };
+    for(let i=0;i<12;i++){baseline();step();}
+    const times=[],baselineTimes=[];let checks=0,links=0;
+    const measure=()=>{const start=performance.now();baseline();baselineTimes.push(performance.now()-start);};
     for(let i=0;i<30;i++){
+      if(i%2===0)measure();
       const start=performance.now(),network=step();
       times.push(performance.now()-start);
+      if(i%2!==0)measure();
       if(network){checks=Math.max(checks,network.checks);links=Math.max(links,network.links.length);}
     }
     times.sort((a,b)=>a-b);
     const mean=times.reduce((a,b)=>a+b,0)/times.length;
-    cases.push({effect,count,sources:sources.length,frames:times.length,mean_ms:mean,p95_ms:times[Math.ceil(times.length*.95)-1],max_links:links,max_checks:checks});
+    const baselineMean=baselineTimes.reduce((a,b)=>a+b,0)/baselineTimes.length;
+    cases.push({effect,count,sources:sources.length,frames:times.length,mean_ms:mean,p95_ms:times[Math.ceil(times.length*.95)-1],baseline_mean_ms:baselineMean,speedup:mean>0?baselineMean/mean:null,max_links:links,max_checks:checks});
     assert.ok(Number.isFinite(mean)&&mean>=0);
     assert.ok(checks<=32*count&&links<=3*count);
   }
   console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
 });
 
-test("live graphics follow moving anatomical anchors for every effect and stop on loss",()=>{
+test("live graphics follow moving anatomical anchors and stay visible on loss",()=>{
   for(const effect of EFFECTS){
     const e=new ParticleEngine(1000,600,200,42),dt=1/60;
     const point=(x,y)=>[{x,y,active:true,weight:1}];
@@ -279,11 +351,12 @@ test("live graphics follow moving anatomical anchors for every effect and stop o
     assert.ok(e.particles.every(p=>Math.hypot(p.x-320,p.y-250)<100));
     e.stepTracked(dt,[],effect);
     assert.equal(e.tracking,false);
-    const frozen=e.particles.map(p=>[p.x,p.y]);
+    const beforeIdle=e.particles.map(p=>[p.x,p.y]);
     const time=e.time;
     for(let i=0;i<60;i++)e.stepTracked(dt,[],effect);
-    assert.deepEqual(e.particles.map(p=>[p.x,p.y]),frozen);
-    assert.equal(e.time,time);
+    assert.notDeepEqual(e.particles.map(p=>[p.x,p.y]),beforeIdle);
+    assert.ok(e.time>time&&e.particles.length===200);
+    assert.ok(e.particles.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<1000&&p.y>=0&&p.y<600));
     e.stepTracked(dt,point(990,590),effect);
     assert.ok(e.particles.every(p=>p.x>=0&&p.x<1000&&p.y>=0&&p.y<600&&p.px===p.x&&p.py===p.y));
   }
@@ -294,4 +367,27 @@ test("separate body regions attract separate visible clusters, not a global cent
   assert.ok(e.particles.every(p=>p.x<250||p.x>750));
   assert.ok(e.particles.filter(p=>p.x<250).length>80);
   assert.ok(e.particles.filter(p=>p.x>750).length>80);
+});
+
+test("optimized sweep matches 0.5.1 live kernel including moving weighted sources and transitions",()=>{
+  const a=new ParticleEngine(1000,600,500,42),b=new ParticleEngine(1000,600,500,42);
+  for(const effect of EFFECTS)for(let frame=0;frame<24;frame++){
+    const points=[{x:170+frame,y:210,weight:.2,active:true},{x:410,y:380,weight:1.3+frame*.01,active:true},{x:790,y:230,weight:.7,active:true}];
+    a.stepTracked(1/60,points,effect,1.2);referenceTracked.call(b,1/60,points,effect,1.2);
+    a.particles.forEach((p,i)=>{
+      assert.ok(Math.abs(p.x-b.particles[i].x)<1e-8,effect);
+      assert.ok(Math.abs(p.y-b.particles[i].y)<1e-8,effect);
+    });
+  }
+});
+test("persistent idle graphics start without input and survive count changes",()=>{
+  const e=new ParticleEngine(1000,600,100,42);
+  e.stepTracked(1/60,[],"attraction");
+  assert.equal(e.tracking,false);assert.equal(e.particles.length,100);
+  e.setCount(500);e.stepTracked(1/60,[],"vortex");
+  assert.equal(e.slotOrder.length,500);
+  assert.ok(e.particles.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  e.setCount(150);e.stepTracked(1/60,source,"vortex");
+  assert.ok(e.particles.every(p=>p.tracked&&Number.isFinite(p.x)&&Number.isFinite(p.y)));
+  assert.equal(new Set(e.slotOrder).size,150);
 });

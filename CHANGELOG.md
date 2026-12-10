@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-10: 0.5.2: ciągła grafika w spoczynku, prekomputacja geometrii, monotoniczny przydział wag, wielokrotne użycie buforów i sparowany benchmark z 0.5.1.
+
 - 2026-12-10: 0.5.1: wszystkie efekty związane z lokalnymi obserwacjami człowieka, bez autonomicznego tła i zawijania; zanik grafiki przy braku wejścia, prostsza diagnostyka i testy przestrzennej odpowiedzi.
 
 - 2026-12-10: naprawiono blokadę Pages po ponownym audycie licencji przypiętych modeli i SDK; zachowano oryginalne pliki licencyjne, dodano odnośniki w NOTICE. Bez zmian aplikacji, hashy, CSP i workflow.

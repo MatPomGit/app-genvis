@@ -86,7 +86,7 @@ frame.addEventListener('load',async()=>{
   check(d.getElementById('countValue').value==='200'&&preset.value==='custom','count/custom preset');
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-  check(!pixels.some((v,i)=>i%4!==3&&v>80),'idle canvas should be empty');
+  check(pixels.some((v,i)=>i%4!==3&&v>80),'idle graphics must remain visible');
   // Exercise actual animation, not only select changes while paused.
   const errors=[];
   w.addEventListener('error',e=>errors.push(String(e.message)));
@@ -108,7 +108,7 @@ frame.addEventListener('load',async()=>{
     for(let i=0;i<4;i++)await nextFrame();
     check(canvas.dataset.input==='idle','input loss '+id);
     const idle=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-    check(!idle.some((v,i)=>i%4!==3&&v>80),'ghost particles '+id);
+    check(idle.some((v,i)=>i%4!==3&&v>80),'graphics disappeared '+id);
     pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
   }
   // Verify spatial response, rather than only animation/pixel differences.
