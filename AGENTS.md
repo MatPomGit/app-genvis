@@ -84,3 +84,7 @@ Zaznacz ROADMAP tylko po weryfikacji z dowodem; cofaj nieaktualne oznaczenia. Pr
 Python: `run.py` tworzy `.venv`, instaluje przypięte zależności przy pierwszym starcie lub zmianie manifestu. Bez globalnego pip, sudo i kosztów; błąd blokuje start. Dostarcz wykonywalny `run.sh` do dwukliku; domyślnie GUI, jeśli istnieje. SDK/sterowniki są wymaganiami systemowymi; inne technologie: analogiczna izolacja.
 
 Rzeczywista aparatura: `MatPomGit/devices` jako kanon; [kontrakt](docs/hardware.md).
+
+## Profil GenVis: publiczny prototyp badawczy
+
+Decyzja właściciela z 2026-12-10, PR #9: GenVis jest eksperymentalną aplikacją webową, bez rekrutacji, zapisu danych uczestników ani twierdzeń o walidacji aparatury. W zakresie publikacji prototypu obowiązuje proporcjonalna [procedura GenVis Pages](docs/genvis-pages.md), zamiast bramek formalnego wydania stabilnego. Zachowaj prawa dystrybucji, zgodę właściciela, kontrolę exact SHA, CI, techniczny review, prywatność, zamknięty artefakt i rzeczywiste reguły GitHub. Nie obchodź istniejących zabezpieczeń platformy. Dodatkowy administracyjny ruleset, drugi reviewer środowiska, raport aparaturowy, benchmarki, dodatnie fixture oraz formalny pakiet release pozostają poza bramką prototypu, o ile nie wynikają z rzeczywistej reguły platformy lub wykrytego problemu bezpieczeństwa. Walidacja badawcza i stabilne wydanie zachowują własne kryteria.

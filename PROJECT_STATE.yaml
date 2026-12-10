@@ -11,12 +11,8 @@ device_validation_status: not_run
 pages_status: not_configured
 release_status: not_released
 source_version: 0.1.0
-next_action: verify_simplified_pages_workflow_and_release_gates
+next_action: verify_minimal_preview_workflow_and_distribution_rights
 blockers:
   - review_mediapipe_model_wasm_licenses
-  - validate_physical_camera_and_performance
-  - verify_network_privacy_and_csp
-  - verify_third_party_rights_and_release_approval
-  - verify_pages_policy_and_administrative_configuration
-  - enforce_required_ci_and_independent_approval_on_main
-  - obtain_independent_review_and_verify_protected_pages_environment
+  - verify_current_ci_and_technical_review
+  - verify_pages_source_and_actual_platform_rules

@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import shutil
+import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,7 +89,11 @@ def prepare(source, prepared, legal_root, destination, policy=POLICY):
 
 def main():
     hashes = prepare(ROOT/"src/web", ROOT/"build/genvis", ROOT, ROOT/"build/genvis-pages")
-    report = {"schema_version":1,"distribution_approved":POLICY["distribution_approved"] is True,"files":hashes}
+    assets = json.loads((ROOT/"config/mediapipe-assets.json").read_text(encoding="utf-8"))
+    version = json.loads((ROOT/"config/component.json").read_text(encoding="utf-8"))["version"]
+    revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    report = {"schema_version":1,"version":version,"commit":revision,
+              "distribution_approved":assets["distribution_approved"] is True,"files":hashes}
     # Intentionally outside the static candidate.
     (ROOT/"build/genvis-pages-manifest.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,indent=2))

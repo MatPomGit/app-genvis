@@ -1,6 +1,8 @@
-# GenVis: przygotowanie GitHub Pages
+# GenVis: publikacja prototypu badawczego
 
-**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/. To plan hostingu, nie aktywna witryna.
+**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/.
+
+GenVis jest eksperymentalną aplikacją wizualną działającą lokalnie w przeglądarce. Nie zapisuje danych uczestników; publikacja podglądu nie oznacza walidacji aparatury ani formalnego wydania stabilnego. Właściciel autoryzował publikację w [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1#issuecomment-7586158104), a w PR #9 zlecił uproszczenie warunków.
 
 ## Budowa lokalna
 
@@ -10,15 +12,17 @@ python scripts/prepare_genvis_pages.py
 python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
 ```
 
-Kandydat zawiera wyłącznie jawnie wymienione pliki frontendowe, LICENSE/NOTICE i zasoby vendor przypięte SHA-256. Osobny manifest build/genvis-pages-manifest.json jest poza katalogiem witryny; build/genvis/asset-report.json, docs/, .github/, config/ i testy są wyłączone. Brak uploadu lub deployu. Katalogu kandydata nie zastępuje się automatycznie. Przy kolejnym buildzie przenieś poprzednie katalogi. Istniejący build/site MkDocs pozostaje oddzielny.
+Kandydat zawiera wyłącznie frontend, LICENSE/NOTICE i zasoby vendor przypięte SHA-256. Manifest poza witryną zapisuje SHA, wersję i hashe plików. Raporty wewnętrzne, docs/, config/, .github/ i testy są wyłączone. Przed kolejnym lokalnym buildem przenieś poprzedni katalog.
 
 ## Publikacja jednym uruchomieniem
 
-1. Jednorazowo skonfiguruj Settings > Pages > Source: GitHub Actions oraz chronione środowisko github-pages (main, wymagany niezależny reviewer, bez bypassu). Właściciel udzielił zgody na kanał publikacji 2026-12-10 ([Issue #1](https://github.com/MatPomGit/app-genvis/issues/1#issuecomment-7586158104)). Przed publikacją zakończ audyt licencji, NOTICE, prywatności, aparatury, niezależny review, kontrolę CI i zatwierdzenie wyjątku artefaktu aplikacji.
-2. Po spełnieniu bramek i scaleniu zatwierdzonych zmian: Actions > GenVis Pages (authorized manual deployment) > Run workflow > main. Bez ręcznego SHA i dodatkowej zmiennej repozytorium. GitHub automatycznie przypina SHA zdarzenia; preflight sprawdza jego zgodność z checkout i wypisuje wersję z config/component.json. Obie flagi distribution_approved muszą mieć wartość true po udokumentowanym audycie.
-3. Workflow buduje i testuje ten sam artefakt, sprawdza allowlistę i hashe, uploaduje wyłącznie build/genvis-pages. Osobny job deploy używa chronionego środowiska github-pages; zatwierdzenie wdrożenia w GitHub odnosi się do konkretnego runu. Build ma contents: read, deploy pages: write i id-token: write. Brak automatycznej publikacji po merge.
-4. Po deploy sprawdź HTTPS, MIME modelu/WASM/JS, kamerę za zgodą, cztery efekty i brak transmisji. Zapisz wersję, SHA, run, URL i wyniki. Rollback: przywróć poprzedni zatwierdzony artefakt albo wycofaj Pages, zgodnie z polityką.
+1. Jednorazowo ustaw Settings > Pages > Source: GitHub Actions. Środowisko github-pages i istniejące ograniczenia GitHub pozostają w mocy; brak dodatkowej procedury zatwierdzania.
+2. Przed scaleniem: zielony CI aktualnego HEAD, techniczny review, udokumentowane prawa dystrybucji zasobów. Jedyna flaga `distribution_approved` znajduje się w config/mediapipe-assets.json; pozostaje false do potwierdzenia praw. Nie żądaj ponownie już udzielonej zgody właściciela.
+3. Actions > GenVis Pages (authorized manual deployment) > Run workflow > main. Bez parametrów. Workflow sprawdza automatyczny SHA i flagę, buduje zamknięty artefakt, uruchamia testy preflight/inventory/pinów i smoke Chromium z realnymi modelami, negatywnym CSP workera i guardem telemetrii. Upload wyłącznie build/genvis-pages; oddzielny job deploy z minimalnymi uprawnieniami. Bez automatycznej publikacji po merge.
+4. Po pierwszym deploy otwórz HTTPS, sprawdź zasoby, interfejs i kamerę za zgodą; zanotuj run, SHA, wersję i ograniczenia. Rollback: przywróć poprzedni sprawdzony artefakt lub wycofaj stronę.
 
-**Stan:** distribution_approved pozostaje false. Zgoda właściciela na publikację nie zastępuje potwierdzenia praw redystrybucyjnych, recenzji, fizycznej kamery ani ustawień GitHub. Chronione środowisko i rzeczywisty HTTPS pozostają niezweryfikowane. Wymogi [polityki Pages](pages.md) pozostają w mocy.
+## Zakres dowodów
 
-Worker jest na ścisłej allowliście. Blob bootstrap wskazuje stały lokalny skrypt i dziedziczy CSP dokumentu; negatywny test same-origin redirect wymaga egzekwowania connect-src i script-src w workerze bez niestandardowego nagłówka hostingu. Pełny audyt egress SDK, kompatybilność i rzeczywisty HTTPS wymagają potwierdzenia. Flagi dystrybucji pozostają false.
+Dodatnie fixture, fizyczna kamera/GPU, pełne pomiary FPS/latencji, rozszerzony egress i kompatybilność pozostają zadaniami walidacji badawczej, nie bramkami samego podglądu. Syntetyczny smoke i CSP nie są dowodem walidacji fizycznej ani pełnego audytu sieci. Wykryty wyciek, naruszenie licencji lub niesprawny artefakt blokuje publikację. Nie obniżaj CSP. Formalne wydanie i badania na uczestnikach wymagają własnej walidacji i odpowiednich zgód.
+
+**Aktualny bloker:** prawa redystrybucyjne (jedna flaga false). Konfiguracja Pages i HTTPS niezweryfikowane.
