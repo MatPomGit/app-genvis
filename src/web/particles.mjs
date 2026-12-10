@@ -48,7 +48,7 @@ function fieldForcePrepared(effect, x, y, sources, time, out) {
       if(d<distance){nearest=s;distance=d;}
     }
     if(nearest){
-      const k=nearest.k*0.004/(1+distance/160);
+      const k=nearest.k*0.018/(1+distance/160);
       out[0]=ax*0.2+(nearest.x-x)*k;out[1]=ay*0.2+(nearest.y-y)*k;
       return out;
     }

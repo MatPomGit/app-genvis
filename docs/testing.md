@@ -26,7 +26,7 @@ CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` o
 
 ## Prototyp Web E2
 
-`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Test przeglądarkowy sprawdza widoczne cząsteczki, cztery efekty, suwaki, pauzę i reset. Nie potwierdza fizycznej kamery, pełnego ekranu, latencji ani braku telemetrii MediaPipe.
+`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Test przeglądarkowy sprawdza widoczne cząsteczki, siedem efektów, suwaki, pauzę i reset. Nie potwierdza fizycznej kamery, pełnego ekranu, latencji ani braku telemetrii MediaPipe.
 
 ## MediaPipe E3/E4
 
@@ -52,7 +52,7 @@ E4.0: CI 48413009538 na HEAD ef0b0fd1b247e52695f29d186129b135fd58ba65 zakończy�
 
 E4 po scaleniu #4: nowy raport GENVIS_SYNTHETIC_METRICS zawiera csp_details z liczbą, dyrektywą, zredukowanym celem i źródłem. Dodatkowe testy test_genvis_deployment.py sprawdzają zgodność automatycznie przypiętego SHA z checkout, main, jedną flagę dystrybucji i ręczny workflow bez parametrów SHA. To test preflight, nie autoryzacja ani wykonanie deploymentu.
 
-E4 optymalizacja fizyki: test referencyjny porównuje pierwotny wzór Math.hypot dla czterech efektów, 18 źródeł, wag, niepoprawnych źródeł i dużych współrzędnych; test całego kroku porównuje pozycje i prędkości z tolerancją 1e-9. Istniejące testy deterministyczności, zawijania i ograniczenia prędkości pozostają. Korzyść CPU i FPS nie jest deklarowana przed pomiarem. CI rAF nie izoluje kosztu fizyki.
+Testy fizyki: niezależny wzór dla czterech pierwotnych efektów, 18 źródeł, tolerancja 1e-9; zachowane determinizm, wrap i ograniczenia. 0.3.0: testy siedmiu efektów, interpolacji i przerwania przejścia, jitter, utrata źródeł, limit wag, histereza pinch, opuszki i fallback. Smoke: Auto + siedem efektów. CI rAF nie izoluje kosztu fizyki; fizyczna kamera i estetyka wymagają osobnej oceny.
 
 E4 telemetrii: Node sprawdza string, URL, Request, normalizację origin, zachowanie body, same-origin i przekazywanie argumentów. Chromium sprawdza guard w faktycznym UI oraz zerowe naruszenia CSP dla odml.pa.googleapis.com, zachowując istniejący negatywny probe do .invalid. GENVIS_LONG_PRIVACY=1 rozszerza ostatnią sesję syntetyczną do 65 s i raportuje sustained_privacy; bez tej zmiennej NOT_RUN. CI quality i przyszły autoryzowany build Pages ustawiają tę zmienną jawnie; dodatkowy czas około 65 s mieści się w istniejącym limicie 8 minut. Pełny egress i fizyczne urządzenie nie są potwierdzone.
 
