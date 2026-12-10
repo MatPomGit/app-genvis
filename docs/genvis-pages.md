@@ -1,6 +1,6 @@
 # GenVis: publikacja prototypu badawczego
 
-**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/.
+**Stan:** 0.5.0 DEPLOYED (run 48611782023). Kandydat 0.5.1 oczekuje na CI. Adres: https://matpomgit.github.io/app-genvis/.
 
 GenVis jest eksperymentalną aplikacją wizualną działającą lokalnie w przeglądarce. Nie zapisuje danych uczestników; publikacja podglądu nie oznacza walidacji aparatury ani formalnego wydania stabilnego. Właściciel autoryzował publikację w [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1#issuecomment-7586158104), a w PR #9 zlecił uproszczenie warunków.
 
@@ -25,4 +25,4 @@ Kandydat zawiera wyłącznie frontend, LICENSE/NOTICE i zasoby vendor przypięte
 
 Dodatnie fixture, fizyczna kamera/GPU, pełne pomiary FPS/latencji, rozszerzony egress i kompatybilność pozostają zadaniami walidacji badawczej, nie bramkami samego podglądu. Syntetyczny smoke i CSP nie są dowodem walidacji fizycznej ani pełnego audytu sieci. Wykryty wyciek, naruszenie licencji lub niesprawny artefakt blokuje publikację. Nie obniżaj CSP. Formalne wydanie i badania na uczestnikach wymagają własnej walidacji i odpowiednich zgód.
 
-**Stan:** ocena licencyjna obecnych pinów dla prototypu udokumentowana; flaga true. CI poprawki, konfiguracja Pages i runtime HTTPS do potwierdzenia. Rozszerzony audyt pochodzenia WASM pozostaje odrębny.
+**Stan:** ocena licencyjna obecnych pinów dla prototypu udokumentowana; flaga true. Pierwszy deployment SUCCESS; CI i runtime poprawki 0.5.1 do potwierdzenia. Rozszerzony audyt pochodzenia WASM pozostaje odrębny.

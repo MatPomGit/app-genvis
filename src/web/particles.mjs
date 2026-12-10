@@ -174,7 +174,7 @@ export class ParticleEngine {
     }
     this.time+=dt;
     const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
-    const radius=clamp(Math.min(this.width,this.height)*.085,24,90);
+    const radius=clamp(Math.min(this.width,this.height)*.085*(.8+strength/6),24,90);
     const alpha=1-Math.exp(-dt/.09);
     for(let i=0;i<this.particles.length;i++){
       const p=this.particles[i];

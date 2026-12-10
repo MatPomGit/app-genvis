@@ -111,6 +111,27 @@ frame.addEventListener('load',async()=>{
     check(!idle.some((v,i)=>i%4!==3&&v>80),'ghost particles '+id);
     pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
   }
+  // Verify spatial response, rather than only animation/pixel differences.
+  select.value='attraction';select.dispatchEvent(new w.Event('change'));
+  d.getElementById('reset').click();
+  const box=canvas.getBoundingClientRect();
+  const move=x=>canvas.dispatchEvent(new w.PointerEvent('pointermove',{clientX:box.left+box.width*x,clientY:box.top+box.height*.5}));
+  const centroid=()=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let sum=0,n=0;
+    for(let i=0;i<pixels.length;i+=4)if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>80){sum+=(i/4)%canvas.width;n++;}
+    check(n>0,'no visible tracking response');
+    return sum/n/canvas.width;
+  };
+  move(.25);pause.click();
+  for(let i=0;i<12;i++)await nextFrame();
+  const left=centroid();
+  move(.75);
+  for(let i=0;i<30;i++)await nextFrame();
+  const right=centroid();
+  check(left<.4&&right>.6&&right-left>.25,'graphics fail to follow input '+left+' '+right);
+  canvas.dispatchEvent(new w.PointerEvent('pointerleave'));
+  pause.click();
   select.value='auto';select.dispatchEvent(new w.Event('change'));
   advanced.querySelector('summary').click();
   check(collapsed(),'advanced controls hidden again');

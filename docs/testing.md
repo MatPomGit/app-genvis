@@ -26,7 +26,7 @@ CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` o
 
 ## Prototyp Web E2
 
-`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Smoke sprawdza UI, aktywne klatki czterech nowych trybów, zmianę obrazu, suwaki, pauzę i reset. Bez walidacji fizycznej kamery.
+`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Smoke sprawdza UI, aktywne klatki, położenie skupiska przy ruchu kursora, zanik grafiki, pauzę i reset.
 
 ## MediaPipe E3/E4
 
@@ -52,7 +52,7 @@ E4.0: CI 48413009538 na HEAD ef0b0fd1b247e52695f29d186129b135fd58ba65 zakończy�
 
 E4 po scaleniu #4: nowy raport GENVIS_SYNTHETIC_METRICS zawiera csp_details z liczbą, dyrektywą, zredukowanym celem i źródłem. Dodatkowe testy test_genvis_deployment.py sprawdzają zgodność automatycznie przypiętego SHA z checkout, main, jedną flagę dystrybucji i ręczny workflow bez parametrów SHA. To test preflight, nie autoryzacja ani wykonanie deploymentu.
 
-Testy fizyki: wzór referencyjny dla czterech efektów, 18 źródeł, tolerancja 1e-9; osiem trybów, przejścia, jitter, utrata źródeł, TTL pinch, opuszki. Network: lokalne unikatowe krawędzie, ograniczenia pracy także w gęstych scenach; presety, palety i adaptacja skali. Smoke: aktywne klatki czterech nowych trybów i krawędzie. GENVIS_CORE_BENCHMARK: 16 przypadków, mean/p95, 30 klatek po rozgrzewce, bez progu czasu; rAF real-assets dotyczy początku cyklu.
+Regresje: osiem efektów, lokalne skupiska, przesunięcie obserwacji o 120 px, zanik i ponowna detekcja, TTL pinch, opuszki, sieć, presety i adaptacja. GENVIS_CORE_BENCHMARK: stepTracked, 16 przypadków, mean/p95, 30 próbek po rozgrzewce. Fizyczna kamera nie jest potwierdzana przez CI.
 
 E4 telemetrii: Node sprawdza string, URL, Request, normalizację origin, zachowanie body, same-origin i przekazywanie argumentów. Chromium sprawdza guard w faktycznym UI oraz zerowe naruszenia CSP dla odml.pa.googleapis.com, zachowując istniejący negatywny probe do .invalid. GENVIS_LONG_PRIVACY=1 rozszerza ostatnią sesję syntetyczną do 65 s i raportuje sustained_privacy; bez tej zmiennej NOT_RUN. CI quality i przyszły autoryzowany build Pages ustawiają tę zmienną jawnie; dodatkowy czas około 65 s mieści się w istniejącym limicie 8 minut. Pełny egress i fizyczne urządzenie nie są potwierdzone.
 
