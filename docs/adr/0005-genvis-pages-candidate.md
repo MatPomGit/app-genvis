@@ -4,7 +4,7 @@
 
 **Kontekst:** GenVis to aplikacja statyczna, a istniejąca polityka szablonu dotyczy witryny MkDocs, nie dystrybucji kodu WASM i modelu.
 
-**Propozycja:** oddzielny lokalny build/genvis-pages z jawną listą plików aplikacji, legal files i hashami wszystkich zasobów MediaPipe. Bez raportów, instrukcji i danych z repozytorium. Zachować dotychczasowe walidatory MkDocs. Docelowy workflow publikacji wymaga osobnej decyzji właściciela, formalnego dopuszczenia tego artefaktu w polityce Pages i praw dystrybucji. Obecne testy nie publikują ani nie wysyłają artefaktu.
+**Propozycja:** oddzielny lokalny build/genvis-pages z jawną listą plików aplikacji, legal files i hashami wszystkich zasobów MediaPipe. Bez raportów, instrukcji i danych z repozytorium. Zachować dotychczasowe walidatory MkDocs. Właściciel zatwierdził kanał i profil artefaktu prototypu w PR #9; nadal wymagane są prawa dystrybucji i minimalne kontrole z procedury GenVis Pages. Obecne testy nie publikują ani nie wysyłają artefaktu.
 
 **Alternatywy:** publikacja repo root ujawnia materiały wewnętrzne; kopiowanie całego build/genvis zawiera raport; CDN w runtime łamie założenie kontroli zależności i sieci.
 

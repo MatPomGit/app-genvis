@@ -44,3 +44,7 @@ Obrazuj aplikację rzeczywistymi zrzutami, fotografiami pozbawionymi metadanych 
 ## 5. Aktualizacje i wycofanie
 
 Zmiany treści utrzymuj wraz z wersją aplikacji i publicznym changelogiem, ale **nie łącz automatycznie release aplikacji z publikacją Pages**. W razie wykrycia wycieku wyłącz publiczne źródło, ustal zawartość i SHA, przywróć sprawdzony build lub wycofaj witrynę; zachowaj minimalny bezpieczny zapis incydentu zgodnie z `docs/security/incident-response.md`. Usunięcie z bieżącej strony nie gwarantuje usunięcia kopii w pamięci podręcznej lub archiwach.
+
+## Profil GenVis: prototyp aplikacji web
+
+Właściciel dopuszcza `build/genvis-pages` jako jedyny artefakt aplikacji, z `src/web`, przypiętym vendor, LICENSE/NOTICE i zamkniętą listą `config/genvis-pages-policy.json`. `scripts/prepare_genvis_pages.py` weryfikuje pełną zawartość i hashe. Kontrole MkDocs dotyczą odrębnej dokumentacji, nie stanowią osobnej bramki aplikacji. Zakres prototypu i minimalne kryteria: [GenVis Pages](genvis-pages.md).

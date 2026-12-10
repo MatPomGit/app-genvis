@@ -1,6 +1,6 @@
 # Bezpieczeństwo i zgłaszanie podatności
 
-**Status: SCAFFOLD / CONTACT_NOT_CONFIGURED.** Właściciel i prywatny kanał raportowania podatności: **REPLACE_CONTACT**. Placeholder **nie jest** działającym adresem, dyżurem ani obietnicą odpowiedzi. Zanim aplikacja przyjmie zewnętrznych użytkowników lub dane, skonfiguruj realny, prywatny kanał i zweryfikuj jego obsługę.
+**Status: SCAFFOLD / CONTACT_NOT_CONFIGURED.** Właściciel i prywatny kanał raportowania podatności: **REPLACE_CONTACT**. Placeholder **nie jest** działającym adresem, dyżurem ani obietnicą odpowiedzi. Prywatny kanał należy skonfigurować przed formalnym wydaniem lub przyjmowaniem danych uczestników. Publiczny prototyp bez zapisu danych może być udostępniony według docs/genvis-pages.md. Do czasu potwierdzenia kanału w publicznym Issue zgłaszaj wyłącznie prośbę o prywatny kontakt, bez szczegółów podatności.
 
 ## Jak zgłaszać problem
 

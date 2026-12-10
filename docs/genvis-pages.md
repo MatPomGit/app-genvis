@@ -1,6 +1,8 @@
-# GenVis: przygotowanie GitHub Pages
+# GenVis: publikacja prototypu badawczego
 
-**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/. To plan hostingu, nie aktywna witryna.
+**Stan:** LOCAL_CANDIDATE / NOT_DEPLOYED. Docelowy adres: https://matpomgit.github.io/app-genvis/.
+
+GenVis jest eksperymentalną aplikacją wizualną działającą lokalnie w przeglądarce. Nie zapisuje danych uczestników; publikacja podglądu nie oznacza walidacji aparatury ani formalnego wydania stabilnego. Właściciel autoryzował publikację w [Issue #1](https://github.com/MatPomGit/app-genvis/issues/1#issuecomment-7586158104), a w PR #9 zlecił uproszczenie warunków.
 
 ## Budowa lokalna
 
@@ -10,20 +12,17 @@ python scripts/prepare_genvis_pages.py
 python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis-pages
 ```
 
-Kandydat zawiera wyłącznie jawnie wymienione pliki frontendowe, LICENSE/NOTICE i zasoby vendor przypięte SHA-256. Osobny manifest build/genvis-pages-manifest.json jest poza katalogiem witryny; build/genvis/asset-report.json, docs/, .github/, config/ i testy są wyłączone. Brak uploadu lub deployu. Katalogu kandydata nie zastępuje się automatycznie. Przy kolejnym buildzie przenieś poprzednie katalogi. Istniejący build/site MkDocs pozostaje oddzielny.
+Kandydat zawiera wyłącznie frontend, LICENSE/NOTICE i zasoby vendor przypięte SHA-256. Manifest poza witryną zapisuje SHA, wersję i hashe plików. Raporty wewnętrzne, docs/, config/, .github/ i testy są wyłączone. Przed kolejnym lokalnym buildem przenieś poprzedni katalog.
 
-## Projekt procedury publikacji (R3, jeszcze nieautoryzowany)
+## Publikacja jednym uruchomieniem
 
-1. Zakończyć audyt praw redystrybucji pakietu, modelu i WASM; potwierdzić prywatny kanał bezpieczeństwa, pełny zakres egress i wymagane dowody fizycznej kamery. Zweryfikować niezależną recenzję, ruleset main i CI exact SHA. Wymagać akceptacji odrębnej polityki artefaktu aplikacji jako wyjątku od szablonowej ścieżki MkDocs.
-2. Po zgodzie na konkretny SHA zintegrować zatwierdzony kod. Właściciel zatwierdza konfigurację Settings > Pages > Source: GitHub Actions i środowisko github-pages. Nie ustawiać root main ani docs jako źródła.
-3. Przygotować odrębny ręcznie uruchamiany workflow (workflow_dispatch, wyłącznie zatwierdzony main i exact SHA), ze sprawdzeniem aktualnych bramek. Zbudować i przetestować build/genvis-pages w tym samym przebiegu, zweryfikować manifest. Uprawnienia build: contents: read. Dopiero po zgodzie na dystrybucję użyć oficjalnych actions/upload-pages-artifact i actions/deploy-pages przypiętych do zweryfikowanych SHA, upload tylko build/genvis-pages; job wdrożeniowy z pages: write, id-token: write i środowiskiem github-pages. E4 przygotowuje `.github/workflows/genvis-pages.yml`, tylko workflow_dispatch. Preflight wymaga main, zgodności SHA zdarzenia, checkout, wejścia i zmiennej repozytorium GENVIS_PAGES_APPROVED_SHA oraz obu jawnych flag distribution_approved. Zmienna to decyzja operatora dopiero po przeglądzie praw, bezpieczeństwa, urządzenia, CI i niezależnym review; nie zastępuje dowodów. Przed dispatch wymagane jest skonfigurowanie ochrony środowiska github-pages i Pages Source: GitHub Actions. Aktualne flagi false blokują build/upload; nie uruchamiać workflow przed autoryzacją. Piny upload/deploy v4 zweryfikowano przez action.yml w repozytoriach upstream; nie wykonano deploymentu.
-4. Po autoryzowanym deployu otworzyć rzeczywisty adres HTTPS, sprawdzić odpowiedzi i typy MIME modelu/WASM/JS, kamerę za zgodą, cztery efekty i brak transmisji. Zapisać SHA, run, URL i wyniki; fizyczny test urządzenia pozostaje osobną kontrolą.
-5. Rollback: wycofać Pages albo przywrócić ostatni zatwierdzony artefakt, po weryfikacji jego sum i odrębnej zgodzie. Nigdy nie publikować katalogu repozytorium.
+1. Jednorazowo ustaw Settings > Pages > Source: GitHub Actions. Środowisko github-pages i istniejące ograniczenia GitHub pozostają w mocy; brak dodatkowej procedury zatwierdzania.
+2. Przed scaleniem: zielony CI aktualnego HEAD, techniczny review, udokumentowane prawa dystrybucji zasobów. Jedyna flaga `distribution_approved` znajduje się w config/mediapipe-assets.json; pozostaje false do potwierdzenia praw. Nie żądaj ponownie już udzielonej zgody właściciela.
+3. Actions > GenVis Pages (authorized manual deployment) > Run workflow > main. Bez parametrów. Workflow sprawdza automatyczny SHA i flagę, buduje zamknięty artefakt, uruchamia testy preflight/inventory/pinów i smoke Chromium z realnymi modelami, negatywnym CSP workera i guardem telemetrii. Upload wyłącznie build/genvis-pages; oddzielny job deploy z minimalnymi uprawnieniami. Bez automatycznej publikacji po merge.
+4. Po pierwszym deploy otwórz HTTPS, sprawdź zasoby, interfejs i kamerę za zgodą; zanotuj run, SHA, wersję i ograniczenia. Rollback: przywróć poprzedni sprawdzony artefakt lub wycofaj stronę.
 
-**Blokery:** distribution_approved pozostaje false. Wersja i hash nie dowodzą licencji. Brak administracyjnej weryfikacji konfiguracji Pages, niezależnej recenzji, rzeczywistego HTTPS i fizycznej kamery. [Polityka szablonu](pages.md) pozostaje w mocy.
+## Zakres dowodów
 
-Workflow używa wyłącznie GitHub-hosted CI, uploaduje tylko build/genvis-pages (retencja 1 dzień) i ma osobny job wdrożeniowy. Publikacja po merge nie jest automatyczna. Samo przygotowanie workflow nie oznacza zatwierdzenia wyjątku od polityki szablonu. Operator musi zatwierdzić dokładny SHA dopiero po przejściu wszystkich bramek. Status administracyjny i ręczny dispatch pozostają NOT_RUN.
+Dodatnie fixture, fizyczna kamera/GPU, pełne pomiary FPS/latencji, rozszerzony egress i kompatybilność pozostają zadaniami walidacji badawczej, nie bramkami samego podglądu. Syntetyczny smoke i CSP nie są dowodem walidacji fizycznej ani pełnego audytu sieci. Wykryty wyciek, naruszenie licencji lub niesprawny artefakt blokuje publikację. Nie obniżaj CSP. Formalne wydanie i badania na uczestnikach wymagają własnej walidacji i odpowiednich zgód.
 
-Raporty build odzwierciedlają deklarację flagi w przypiętej konfiguracji; nie nadają autoryzacji. Testy wymuszają typ bool i zgodność obu flag, a preflight odrzuca false, brak zgody i niespójny SHA. Bieżące wartości pozostają false; przyszła zmiana wymaga oddzielnej, udokumentowanej decyzji.
-
-Worker jest na ścisłej allowliście. Blob bootstrap wskazuje stały lokalny skrypt i dziedziczy CSP dokumentu; negatywny test same-origin redirect wymaga egzekwowania connect-src i script-src w workerze bez niestandardowego nagłówka hostingu. Pełny audyt egress SDK, kompatybilność i rzeczywisty HTTPS wymagają potwierdzenia. Flagi dystrybucji pozostają false.
+**Aktualny bloker:** prawa redystrybucyjne (jedna flaga false). Konfiguracja Pages i HTTPS niezweryfikowane.

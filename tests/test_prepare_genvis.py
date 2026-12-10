@@ -30,5 +30,4 @@ class PrepareGenvisTests(unittest.TestCase):
         for model in models:
             with self.subTest(model=model["filename"]):
                 self.assertEqual(policy["vendor_sha256"]["vendor/"+model["filename"]],model["sha256"])
-        self.assertIs(type(policy["distribution_approved"]),bool)
-        self.assertIs(policy["distribution_approved"],module.PIN["distribution_approved"])
+        self.assertNotIn("distribution_approved",policy)

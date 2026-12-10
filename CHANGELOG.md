@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- 2026-12-10: publiczny prototyp badawczy: jedna flaga praw dystrybucyjnych, uproszczony workflow, testy właściwego artefaktu i automatyczny manifest wersji/SHA. Walidacja naukowa oddzielona od publikacji podglądu.
+
+- 2026-12-10: uproszczono ręczne uruchamianie GitHub Pages; automatyczny SHA i wersja, bez wprowadzania identyfikatora przez operatora. Zachowano testy artefaktu, blokadę dystrybucji i chronione środowisko.
+
 - 2026-12-09: kontrola błędu i timeoutu workera również przy zatrzymanym obrazie kamery; awaria zwalnia tracks i przywraca tryb kursora.
 
 - 2026-12-09: E4 po audycie E7: dziedziczone CSP workera i negatywne testy przekierowań, ograniczenie błędów capture, jednorazowe odzyskanie CPU, delta obserwacji, test polityki autostartu i opcjonalne dodatnie kontrole workera.

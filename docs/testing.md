@@ -50,7 +50,7 @@ E6.0 walidacja po scaleniu #3: CI 48409190254 potwierdził HEAD 928b643d2e6bd050
 
 E4.0: CI 48413009538 na HEAD ef0b0fd1b247e52695f29d186129b135fd58ba65 zakończył się FAIL: `default-src 'none'` blokował ramkę testową. Wyłącznie tymczasowy smoke.html otrzymuje `frame-src 'self'`; index.html i dyrektywa connect-src pozostają bez zmian. Test sprawdza dostęp do DOM ramki oraz aktywność strumienia podczas pomiaru. Wynik poprawki wymaga CI nowego HEAD.
 
-E4 po scaleniu #4: nowy raport GENVIS_SYNTHETIC_METRICS zawiera csp_details z liczbą, dyrektywą, zredukowanym celem i źródłem. Dodatkowe testy test_genvis_deployment.py sprawdzają negatywne warianty exact SHA, main i dwóch flag dystrybucji oraz podstawowe ograniczenia workflow. To test preflight, nie autoryzacja ani wykonanie deploymentu.
+E4 po scaleniu #4: nowy raport GENVIS_SYNTHETIC_METRICS zawiera csp_details z liczbą, dyrektywą, zredukowanym celem i źródłem. Dodatkowe testy test_genvis_deployment.py sprawdzają zgodność automatycznie przypiętego SHA z checkout, main, jedną flagę dystrybucji i ręczny workflow bez parametrów SHA. To test preflight, nie autoryzacja ani wykonanie deploymentu.
 
 E4 optymalizacja fizyki: test referencyjny porównuje pierwotny wzór Math.hypot dla czterech efektów, 18 źródeł, wag, niepoprawnych źródeł i dużych współrzędnych; test całego kroku porównuje pozycje i prędkości z tolerancją 1e-9. Istniejące testy deterministyczności, zawijania i ograniczenia prędkości pozostają. Korzyść CPU i FPS nie jest deklarowana przed pomiarem. CI rAF nie izoluje kosztu fizyki.
 
