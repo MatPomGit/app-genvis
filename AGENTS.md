@@ -61,7 +61,7 @@ Po scaleniu sprawdź aktualny `main`, zachowaj raport w Issue/PR oraz zwolnij ty
 
 ## 7. Zasady GitHub Pages
 
-**Nigdy nie publikuj `docs/` ani instrukcji agentowych jako strony.** Materiały dla odwiedzających umieszczaj wyłącznie w odrębnym `site/`; dopuszczenie każdego pliku wymaga wpisu do `config/pages-policy.json`. Przed zmianą sprawdź [politykę Pages](docs/pages.md) i uruchom `python scripts/validate_pages.py`.
+**Nigdy nie publikuj `docs/` ani instrukcji agentowych jako strony.** Materiały dokumentacyjne dla odwiedzających umieszczaj w odrębnym `site/` i `config/pages-policy.json`. Prototyp GenVis ma oddzielny zamknięty artefakt `build/genvis-pages` i allowlistę `config/genvis-pages-policy.json` zgodnie z profilem poniżej. Przed zmianą sprawdź [politykę Pages](docs/pages.md) i uruchom `python scripts/validate_pages.py`.
 
 Na stronie nie wolno umieszczać poleceń dla agentów, promptów, uwag redakcyjnych, instrukcji dla autora ani wskazówek uczestnictwa w rozwoju repozytorium. **Prywatne repozytorium nie gwarantuje prywatności GitHub Pages.** Publikacja wymaga osobnego przeglądu treści i plików wyjściowych oraz potwierdzonej zgody. Nie ustawiaj automatycznej publikacji po merge.
 
