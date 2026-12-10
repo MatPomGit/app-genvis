@@ -105,7 +105,8 @@ export class CameraController{
       if(!detector)throw Error("No detector available");
       this.detector=detector;
       this.setState("starting","Oczekiwanie na zgodę na kamerę…");
-      const stream=await this.requestStream({audio:false,video:{width:{ideal:640},height:{ideal:480},facingMode:"user"}});
+      const small=detector.executionMode==="main";
+      const stream=await this.requestStream({audio:false,video:{width:{ideal:small?480:640},height:{ideal:small?360:480},frameRate:{ideal:30,max:30},facingMode:"user"}});
       if(token!==this.generation){for(const track of stream.getTracks())track.stop();return;}
       this.stream=stream;
       for(const track of stream.getTracks())track.addEventListener("ended",()=>{

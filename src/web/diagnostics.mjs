@@ -1,6 +1,6 @@
 /** Local diagnostic geometry, no image retention, network, or inference. */
 const handEdges=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
-const poseEdges=[[11,12],[11,13],[13,15],[15,17],[15,19],[15,21],[12,14],[14,16],[16,18],[16,20],[16,22],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32],[0,7],[0,8]];
+const poseEdges=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[24,26],[26,28],[28,30],[30,32]];
 const faceContours=[
   [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109,10],
   [33,160,158,133,153,144,33],[362,385,387,263,373,380,362],
@@ -23,6 +23,19 @@ export function diagnosticLandmarks(kind,landmarks){
     })).filter(group=>group.some(Boolean));
 }
 
+/** Reject gross edge outliers in normalized image space; conservative visual filter,
+ * not an anatomical or clinical validation. */
+export function visibleEdges(kind,points){
+  const edges=styles[kind]?.edges??[];
+  const valid=edges.filter(([a,b])=>points[a]&&points[b]).map(([a,b])=>{
+    const p=points[a],q=points[b];
+    return {a,b,length:Math.hypot(p.x-q.x,p.y-q.y)};
+  });
+  const lengths=valid.map(e=>e.length).filter(x=>x>0).sort((a,b)=>a-b);
+  const median=lengths.length?lengths[Math.floor(lengths.length/2)]:0;
+  const ceiling=Math.min(kind==="pose"?.55:.35,Math.max(kind==="pose"?.12:.045,median*4));
+  return valid.filter(e=>e.length<=ceiling).map(({a,b})=>[a,b]);
+}
 /** The overlay is cleared every draw, so stale marks never become particle trails. */
 export function drawDiagnostics(ctx,width,height,groups,sources){
   ctx.clearRect(0,0,width,height);
@@ -30,19 +43,23 @@ export function drawDiagnostics(ctx,width,height,groups,sources){
     const style=styles[kind], skeletons=groups[kind]??[];
     ctx.strokeStyle=style.color;ctx.fillStyle=style.color;ctx.lineWidth=1.6;
     ctx.beginPath();
-    for(const points of skeletons)for(const [a,b] of style.edges){
+    const drawable=skeletons.map(points=>({points,edges:visibleEdges(kind,points)}));
+    for(const {points,edges} of drawable)for(const [a,b] of edges){
       const p=points[a],q=points[b];if(!p||!q)continue;
       ctx.moveTo(p.x*width,p.y*height);ctx.lineTo(q.x*width,q.y*height);
     }
     ctx.stroke();
     ctx.beginPath();
-    for(const points of skeletons)for(let i=0;i<points.length;i++){
-      const p=points[i];if(!p)continue;
+    for(const {points,edges} of drawable){
+      const connected=kind==="pose"?new Set(edges.flat()):null;
+      for(let i=0;i<points.length;i++){
+      const p=points[i];if(!p||(connected&&!connected.has(i)))continue;
       // Face contours already show the geometry; only iris centers need dots.
       if(kind==="face"&&i!==468&&i!==473)continue;
       const radius=kind==="face"?3:2;
       ctx.moveTo(p.x*width+radius,p.y*height);
       ctx.arc(p.x*width,p.y*height,radius,0,2*Math.PI);
+      }
     }
     ctx.fill();
   }

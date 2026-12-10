@@ -19,12 +19,18 @@ function showDiagnostics(now,trackedCount){
   overlay.hidden=false;trackingInfo.hidden=false;
   const groups=camera.diagnostics(now);
   diagnosticRenderer.draw(width,height,groups,[]);
-  const message=trackedCount?`Wykryto: dłonie ${groups.hand?.length??0} · twarz ${groups.face?.length??0} · ciało ${groups.pose?.length??0}`:"Pokaż dłoń, twarz lub sylwetkę przed kamerą";
+  const status=camera.detector?.status?.(now)??{};
+  const label=kind=>{
+    const t=status[kind];
+    return !t?.available?"niedostępne":t.held?"chwilowa przerwa":t.detected?"wykryto":"oczekiwanie";
+  };
+  const message=`Dłonie: ${label("hand")} · twarz: ${label("face")} · ciało: ${label("pose")}`;
   if(trackingInfo.textContent!==message)trackingInfo.textContent=message;
 }
 const settings = {...PRESETS.balanced};
 const palettes = PALETTES;
 const bg = "#080b14";
+let bucketCount=-1,bucketParticles=null;
 const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
 const quality = new AdaptiveQuality(settings.count);
@@ -67,13 +73,13 @@ function paint(clear = false, dt = 1/60) {
   if (clear) {ctx.fillStyle=bg;}
   else {
     const light=engine.effectWeight("light-painting");
-    const trail=settings.trail+(Math.max(settings.trail,0.985)-settings.trail)*light;
+    const trail=Math.min(.94,settings.trail)+(Math.max(Math.min(.94,settings.trail),.97)-Math.min(.94,settings.trail))*light;
     const opacity = 1 - Math.pow(trail, Math.max(0.001,dt*60));
     ctx.fillStyle = "rgba(8,11,20," + opacity + ")";
   }
   ctx.fillRect(0,0,width,height);
   const palette = palettes[settings.palette];
-  const network=engine.effectWeight("particle-network");
+  const network=engine.effectWeight("particle-network"),light=engine.effectWeight("light-painting");
   let linkCount=0;
   if(network>0){
     const {links}=networkLinks(engine.particles,72,quality.linkLimit);
@@ -89,14 +95,22 @@ function paint(clear = false, dt = 1/60) {
   if(canvas.dataset.links!==linksLabel)canvas.dataset.links=linksLabel;
   ctx.lineWidth=settings.size;
   ctx.lineCap="round";
-  for(const bucket of colorBuckets)bucket.length=0;
-  for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
+  if(bucketParticles!==engine.particles||bucketCount!==engine.particles.length){
+    for(const bucket of colorBuckets)bucket.length=0;
+    for(const particle of engine.particles)colorBuckets[particle.color].push(particle);
+    bucketParticles=engine.particles;bucketCount=engine.particles.length;
+  }
   for (let color=0;color<palette.length;color++) {
     ctx.strokeStyle=palette[color];
     ctx.beginPath();
     for (const p of colorBuckets[color]) {
-      ctx.moveTo(p.px,p.py);
-      ctx.lineTo(p.x === p.px && p.y === p.py ? p.x+0.2 : p.x,p.y);
+      const dx=p.x-p.px,dy=p.y-p.py,maxLength=4+20*light;
+      const length2=dx*dx+dy*dy;
+      if(length2>maxLength*maxLength){
+        const scale=maxLength/Math.sqrt(length2);
+        ctx.moveTo(p.x-dx*scale,p.y-dy*scale);
+      }else ctx.moveTo(p.px,p.py);
+      ctx.lineTo(length2<.04?p.x+.5:p.x,p.y);
     }
     ctx.stroke();
   }
@@ -132,10 +146,12 @@ function tick(now) {
     if(appliedScale!==quality.scale)resizeBuffers();
     if(quality.fps!==null){
       const mode=camera.detector?.executionMode;
-      const backend=mode==="worker"?"Worker "+camera.detector.backend:mode==="main"?"CPU": "";
-      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"");
-      perfInfo.dataset.inference=mode??"";
-      perfInfo.dataset.sampled=String(camera.detector?.sampledModels??0);
+      const backend=mode==="worker"?"worker "+camera.detector.backend:mode==="main"?"CPU (wątek UI)":"";
+      const cost=camera.detector?.inferenceCost;
+      const label=Math.round(quality.fps)+" FPS · "+count+" cząst. · "+Math.round(quality.scale*100)+"%"+(backend?" · "+backend:"")+(Number.isFinite(cost)&&cost>0?" · model "+Math.round(cost)+" ms":"");
+      const inference=mode??"",sampledModels=String(camera.detector?.sampledModels??0);
+      if(perfInfo.dataset.inference!==inference)perfInfo.dataset.inference=inference;
+      if(perfInfo.dataset.sampled!==sampledModels)perfInfo.dataset.sampled=sampledModels;
       if(perfInfo.textContent!==label)perfInfo.textContent=label;
     }
   }

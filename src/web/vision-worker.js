@@ -74,7 +74,7 @@ self.onmessage=async({data})=>{
       if(sent.get(t.kind)===signature)continue;
       sent.set(t.kind,signature);
       changed.push({kind:t.kind,active:!!t.detector,at:t.at,points:t.points,
-        silhouette:t.silhouette,landmarks:t.landmarks,delegate:t.delegate});
+        silhouette:t.silhouette,landmarks:t.landmarks,delegate:t.delegate,observedAt:t.observedAt,missing:t.missing,costMs:t.costMs});
     }
     self.postMessage({type:"result",id:data.id,epoch:data.epoch,reset,tasks:changed});
   }catch{self.postMessage({type:"fatal",id:data.id});}

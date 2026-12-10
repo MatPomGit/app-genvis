@@ -3,6 +3,22 @@ import {diagnosticLandmarks} from "./diagnostics.mjs";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const valid=p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y);
+export const OBSERVATION_TTL=350;
+export const LOSS_GRACE=150;
+export function freshObservation(task,now){
+  const at=task.observedAt??task.at;
+  return Number.isFinite(at)&&now>=at&&now-at<=OBSERVATION_TTL&&
+    (!task.missing||now-at<=LOSS_GRACE);
+}
+export function observationStatus(tasks,now){
+  return Object.fromEntries(["hand","face","pose"].map(kind=>{
+    const t=tasks.find(t=>t.kind===kind);
+    const available=!!t&&(t.active??!!t.detector);
+    const detected=available&&freshObservation(t,now)&&t.points?.length>0;
+    return [kind,{available,detected:!!detected,held:!!detected&&!!t.missing,
+      age:detected?Math.round(now-(t.observedAt??t.at)):null}];
+  }));
+}
 function center(points,indices,weight,kind,minVisibility=0){
   const selected=indices.map(i=>points?.[i]);
   if(!selected.every(p=>valid(p)&&(p.visibility??1)>=minVisibility))return [];
@@ -76,7 +92,7 @@ export function fuseSources(groups,effect="attraction"){
 /** One synchronous inference per new frame; stale observations expire. */
 export class VisionTracker{
   constructor(models){
-    this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[],landmarks:[]}));
+    this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[],landmarks:[],observedAt:-Infinity,missing:false,costMs:0}));
     this.cursor=0;this.diagnosticsEnabled=true;this.gestures=new HandGestureTracker();
   }
   get degraded(){return this.tasks.filter(t=>t.detector).length<3;}
@@ -88,23 +104,36 @@ export class VisionTracker{
       this.cursor=(index+1)%this.tasks.length;
       if(task.kind==="hand"&&now-task.at>350)this.gestures.reset();
       task.frame=frameId;task.at=now;
+      const start=performance.now();
+      let points=[],silhouette=[],landmarks=[];
       try{
         if(task.kind==="pose"){
           task.detector.detectForVideo(video,now,result=>{
-            task.points=poseSources(result);
-            if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks("pose",result.landmarks);
-            task.silhouette=silhouetteSources(result.segmentationMasks?.[0]);
+            points=poseSources(result);
+            if(this.diagnosticsEnabled)landmarks=diagnosticLandmarks("pose",result.landmarks);
+            silhouette=silhouetteSources(result.segmentationMasks?.[0]);
           });
         }else{
           const result=task.detector.detectForVideo(video,now);
-          if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks(task.kind,task.kind==="face"?result.faceLandmarks:result.landmarks);
-          task.points=task.kind==="hand"?this.gestures.update(result.landmarks,(video.videoWidth??video.width)/(video.videoHeight??video.height)).map(p=>({...p,kind:"hand"})):faceSources(result);
+          if(this.diagnosticsEnabled)landmarks=diagnosticLandmarks(task.kind,task.kind==="face"?result.faceLandmarks:result.landmarks);
+          points=task.kind==="hand"?this.gestures.update(result.landmarks,(video.videoWidth??video.width)/(video.videoHeight??video.height)).map(p=>({...p,kind:"hand"})):faceSources(result);
+        }
+        if(points.length||silhouette.length){
+          task.points=points;task.silhouette=silhouette;task.landmarks=landmarks;
+          task.observedAt=now;task.missing=false;
+        }else{
+          task.missing=true;
+          if(!freshObservation(task,now)){
+            task.points=[];task.silhouette=[];task.landmarks=[];
+          }
         }
       }catch{
         task.points=[];task.silhouette=[];task.landmarks=[];
         if(task.kind==="hand")this.gestures.reset();
         try{task.detector.close();}catch{}
-        task.detector=null;
+        task.detector=null;task.observedAt=-Infinity;task.missing=true;
+      }finally{
+        task.costMs=Math.round((performance.now()-start)*10)/10;
       }
       break;
     }
@@ -113,12 +142,14 @@ export class VisionTracker{
   }
   sources(now,effect){
     const groups={};
-    for(const t of this.tasks)if(t.detector&&now-t.at<=350){
+    for(const t of this.tasks)if(t.detector&&freshObservation(t,now)){
       groups[t.kind]=t.points;
       if(t.kind==="pose")groups.silhouette=t.silhouette;
     }
     return fuseSources(groups,effect);
   }
+  status(now){return observationStatus(this.tasks,now);}
+  get inferenceCost(){return this.tasks.reduce((s,t)=>s+(t.detector?t.costMs:0),0)/Math.max(1,this.tasks.filter(t=>t.detector).length);}
   setDiagnostics(enabled){
     this.diagnosticsEnabled=!!enabled;
     if(!enabled)for(const t of this.tasks)t.landmarks=[];
@@ -126,7 +157,7 @@ export class VisionTracker{
   diagnostics(now){
     const groups={};
     if(this.diagnosticsEnabled)for(const t of this.tasks){
-      if(t.detector&&Number.isFinite(now)&&now>=t.at&&now-t.at<=350)groups[t.kind]=t.landmarks;
+      if(t.detector&&freshObservation(t,now))groups[t.kind]=t.landmarks;
     }
     return groups;
   }
@@ -158,7 +189,7 @@ export async function loadVisionTracker(cancelled=()=>false,load=loadVisionTasks
         const canvas=delegate==="GPU"?new OffscreenCanvas(1,1):undefined;
         model=await Model.createFromOptions(vision,{
           baseOptions:{modelAssetPath:new URL(file,root).href,delegate},
-          runningMode:"VIDEO",...options,...(canvas?{canvas}:{})
+          runningMode:"VIDEO",...options,...(kind==="pose"&&delegate==="CPU"?{outputSegmentationMasks:false}:{}),...(canvas?{canvas}:{})
         });
         if(delegate==="GPU"){
           // Check actual execution before selecting GPU, not just initialization.
