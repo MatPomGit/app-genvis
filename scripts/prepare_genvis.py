@@ -63,6 +63,8 @@ def prepare(destination=DEST):
             manifest = json.load(archive.extractfile("package/package.json"))
             if manifest.get("name") != PIN["package"] or manifest.get("version") != PIN["version"]:
                 raise ValueError("Package manifest mismatch")
+            if manifest.get("license") != "Apache-2.0":
+                raise ValueError("Unexpected MediaPipe package license")
             if manifest.get("dependencies"):
                 raise ValueError("New runtime dependencies require review")
             names = set(archive.getnames())
