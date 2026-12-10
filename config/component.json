@@ -4,7 +4,7 @@
   "type": "app",
   "component_id": "app-genvis",
   "display_name": "Generative Vision Studio",
-  "version": "0.1.0",
+  "version": "0.3.0",
   "release_status": "scaffold",
   "owner": "Mateusz Pomianek",
   "license_spdx": "Apache-2.0",

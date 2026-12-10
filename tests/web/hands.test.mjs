@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {handSources,CameraController,guardVisionFetch,inferenceInterval,shouldAutoStartCamera} from "../../src/web/hands.mjs";
+import {handSources,HandGestureTracker,CameraController,guardVisionFetch,inferenceInterval,shouldAutoStartCamera} from "../../src/web/hands.mjs";
 const hand=(x=.2,y=.3)=>Array.from({length:21},(_,i)=>({x:x+(i===9?.1:0),y,z:0}));
 function fake(){
   let stopped=0,closed=0,calls=[];
@@ -138,4 +138,40 @@ test("worker failure on a frozen video releases camera without new frames",async
   failed=true;assert.deepEqual(f.camera.sample(120,100,100),[]);
   assert.equal(calls,1);assert.equal(f.camera.state,"idle");
   assert.equal(f.stopped(),1);assert.equal(f.closed(),1);assert.equal(f.video.srcObject,null);
+});
+
+test("pinch has hysteresis and clears after loss",()=>{
+  const tracker=new HandGestureTracker();
+  const gesture=ratio=>{const points=hand();points[8]={x:points[4].x+ratio*0.1,y:points[4].y};return [points];};
+  const read=ratio=>tracker.update(gesture(ratio))[0];
+  assert.equal(read(0.2).pinched,true);
+  assert.equal(read(0.45).pinched,true);
+  assert.equal(read(0.7).pinched,false);
+  assert.equal(read(0.45).pinched,false);
+  assert.equal(read(0.2).tips.length,6);
+  assert.deepEqual(tracker.update([]),[]);
+  assert.equal(read(0.45).pinched,false);
+});
+
+test("camera cached geometry reweights without inference and expires with the frame",async()=>{
+  const f=fake();let calls=0;
+  f.detector.detectSources=()=>{calls++;return [];};
+  f.detector.sources=(now,mode)=>[{x:mode==="light-painting"?.1:.3,y:.2,active:true}];
+  await f.camera.start();
+  assert.equal(f.camera.sample(100,1000,100,"attraction")[0].x,300);
+  assert.equal(f.camera.cachedSources(100,1000,100,"light-painting")[0].x,100);
+  assert.equal(calls,1);
+  assert.deepEqual(f.camera.cachedSources(351,1000,100,"attraction"),[]);
+  f.camera.stop();assert.deepEqual(f.camera.cachedSources(100,1000,100),[]);
+});
+test("plain hand controller clears pinch after a stale frame",async()=>{
+  const f=fake();let ratio=.2;
+  f.detector.detectForVideo=()=>{const p=hand();p[8]={x:p[4].x+ratio*.1,y:p[4].y};return {landmarks:[p]};};
+  await f.camera.start();
+  assert.equal(f.camera.sample(100,100,100)[0].pinched,true);
+  ratio=.45;f.video.currentTime++;
+  assert.equal(f.camera.sample(160,100,100)[0].pinched,true);
+  f.video.currentTime++;
+  assert.equal(f.camera.sample(700,100,100)[0].pinched,false);
+  f.camera.stop();
 });

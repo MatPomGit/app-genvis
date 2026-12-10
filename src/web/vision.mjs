@@ -1,4 +1,4 @@
-import {handSources,loadVisionTasks} from "./hands.mjs";
+import {HandGestureTracker,loadVisionTasks} from "./hands.mjs";
 import {diagnosticLandmarks} from "./diagnostics.mjs";
 
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
@@ -50,24 +50,33 @@ const factors={
   attraction:{hand:1,head:0.75,eye:0.7,body:0.55,silhouette:0.45},
   repulsion:{hand:0.9,head:0.6,eye:0.4,body:0.8,silhouette:1.2},
   vortex:{hand:1,head:1.1,eye:1,body:0.6,silhouette:0.4},
-  flow:{hand:0.65,head:0.75,eye:0.5,body:1.15,silhouette:1}
+  flow:{hand:0.65,head:0.75,eye:0.5,body:1.15,silhouette:1},
+  gravity:{hand:0.9,head:0.7,eye:0.3,body:1.2,silhouette:0.8},
+  "light-painting":{hand:1.3,head:0.8,eye:0.8,body:0.5,silhouette:0.3},
+  "particle-hands":{hand:1.3,head:0.9,eye:0.5,body:0.9,silhouette:0.8}
 };
 /** Automatic, effect-dependent fusion; source labels never reach the UI. */
 export function fuseSources(groups,effect="attraction"){
   const face=groups.face??[];
-  const items=[...(groups.hand??[]),...face,...(groups.pose??[]).filter(p=>p.kind!=="pose-head"||!face.some(q=>q.kind==="head")),...(groups.silhouette??[])];
+  const hands=(groups.hand??[]).filter(p=>p.active&&valid(p)&&Number.isFinite(p.weight)&&p.weight>0);
+  let items=[...hands,...face,...(groups.pose??[]).filter(p=>p.kind!=="pose-head"||!face.some(q=>q.kind==="head")),...(groups.silhouette??[])];
+  if(hands.length&&effect==="particle-hands"){
+    items=hands.flatMap(p=>p.tips?.length?[p,...p.tips].map(q=>({...q,weight:p.weight/(p.tips.length+1),kind:"hand",active:true})): [p]);
+  }else if(hands.length&&effect==="light-painting"){
+    items=hands.map(p=>({...p,...(p.tips?.[2]??{}),weight:p.pinched?1.8:0.65}));
+  }
   const weights=factors[effect]??factors.attraction;
   const output=items.filter(p=>p.active&&valid(p)&&Number.isFinite(p.weight)&&p.weight>0)
-    .map(p=>({...p,weight:clamp(p.weight*(weights[p.kind==="pose-head"?"head":p.kind]??1),0,2)}));
+    .map(p=>({x:p.x,y:p.y,active:true,channel:p.kind,weight:clamp(p.weight*(weights[p.kind==="pose-head"?"head":p.kind]??1),0,2)}));
   const sum=output.reduce((s,p)=>s+p.weight,0);
   const scale=sum>4?4/sum:1;
-  return output.map(({kind,...p})=>({...p,weight:p.weight*scale}));
+  return output.map(p=>({...p,weight:p.weight*scale}));
 }
 /** One synchronous inference per new frame; stale observations expire. */
 export class VisionTracker{
   constructor(models){
     this.tasks=Object.entries(models).map(([kind,detector])=>({kind,detector,at:-Infinity,frame:-1,period:kind==="hand"?50:kind==="face"?100:125,points:[],silhouette:[],landmarks:[]}));
-    this.cursor=0;this.diagnosticsEnabled=true;
+    this.cursor=0;this.diagnosticsEnabled=true;this.gestures=new HandGestureTracker();
   }
   get degraded(){return this.tasks.filter(t=>t.detector).length<3;}
   detectSources(video,now,effect,frameId=video.currentTime){
@@ -76,6 +85,7 @@ export class VisionTracker{
       const task=this.tasks[index];
       if(!task.detector||task.frame===frameId||now-task.at<task.period)continue;
       this.cursor=(index+1)%this.tasks.length;
+      if(task.kind==="hand"&&now-task.at>350)this.gestures.reset();
       task.frame=frameId;task.at=now;
       try{
         if(task.kind==="pose"){
@@ -87,10 +97,11 @@ export class VisionTracker{
         }else{
           const result=task.detector.detectForVideo(video,now);
           if(this.diagnosticsEnabled)task.landmarks=diagnosticLandmarks(task.kind,task.kind==="face"?result.faceLandmarks:result.landmarks);
-          task.points=task.kind==="hand"?handSources(result.landmarks,(video.videoWidth??video.width)/(video.videoHeight??video.height)).map(p=>({...p,kind:"hand"})):faceSources(result);
+          task.points=task.kind==="hand"?this.gestures.update(result.landmarks,(video.videoWidth??video.width)/(video.videoHeight??video.height)).map(p=>({...p,kind:"hand"})):faceSources(result);
         }
       }catch{
         task.points=[];task.silhouette=[];task.landmarks=[];
+        if(task.kind==="hand")this.gestures.reset();
         try{task.detector.close();}catch{}
         task.detector=null;
       }
@@ -119,6 +130,7 @@ export class VisionTracker{
     return groups;
   }
   close(){
+    this.gestures.reset();
     for(const t of this.tasks){
       try{t.detector?.close();}catch{}
       t.detector=null;t.points=[];t.silhouette=[];t.landmarks=[];

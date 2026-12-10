@@ -1,4 +1,4 @@
-import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale} from "./particles.mjs";
+import {ParticleEngine,resolveEffect,AdaptiveQuality,renderScale,SourceSmoother} from "./particles.mjs";
 import {CameraController,shouldAutoStartCamera} from "./hands.mjs";
 import {loadPreferredTracker} from "./vision-client.mjs";
 import {DiagnosticRenderer} from "./diagnostics.mjs";
@@ -32,6 +32,7 @@ const bg = "#080b14";
 const colorBuckets=Array.from({length:8},()=>[]);
 const engine = new ParticleEngine(1,1,settings.count,42);
 const quality = new AdaptiveQuality(settings.count);
+const smoothers = new Map();
 const pointer = {x:0,y:0,active:false};
 let paused = matchMedia("(prefers-reduced-motion: reduce)").matches, last = null, frame = 0;
 let width = 1, height = 1;
@@ -44,7 +45,7 @@ const camera=new CameraController({video,createDetector:loadPreferredTracker,req
   preview.disabled=state!=="active";video.hidden=state!=="active"||!preview.checked;
   diagnosticsButton.disabled=state!=="active";
   if(state==="active"){camera.detector?.setDiagnostics?.(diagnosticsEnabled);}
-  else clearDiagnostics();
+  else {smoothers.clear();clearDiagnostics();}
   el("status").textContent=paused?"Pauza · "+cameraMessage:cameraMessage;
 }});
 function startCamera(){
@@ -67,7 +68,9 @@ diagnosticsButton.addEventListener("click",()=>{
 function paint(clear = false, dt = 1/60) {
   if (clear) {ctx.fillStyle=bg;}
   else {
-    const opacity = 1 - Math.pow(settings.trail, Math.max(0.001,dt*60));
+    const light=engine.effectWeight("light-painting");
+    const trail=settings.trail+(Math.max(settings.trail,0.985)-settings.trail)*light;
+    const opacity = 1 - Math.pow(trail, Math.max(0.001,dt*60));
     ctx.fillStyle = "rgba(8,11,20," + opacity + ")";
   }
   ctx.fillRect(0,0,width,height);
@@ -98,7 +101,7 @@ function resize() {
   ctx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
   overlay.width=canvas.width;overlay.height=canvas.height;
   overlayCtx.setTransform(canvas.width/width,0,0,canvas.height/height,0,0);
-  diagnosticRenderer.reset();
+  diagnosticRenderer.reset();smoothers.clear();
   engine.resize(width,height);
   paint(true);
 }
@@ -121,9 +124,19 @@ function tick(now) {
   last=now;
   const t=engine.time;
   const effect=resolveEffect(settings.effect,t);
-  const tracked=camera.sample(now,width,height,effect);
-  const sources=tracked.length?tracked:pointer.active ? [pointer] : [{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
-  engine.step(dt,sources,effect,settings.force);
+  const sampled=camera.sample(now,width,height,effect);
+  const fallback=pointer.active?[pointer]:[{x:width*(0.5+0.23*Math.cos(t*0.7)),y:height*(0.5+0.28*Math.sin(t*0.9)),active:true}];
+  const tracked=[];
+  const span=Math.hypot(width,height);
+  engine.step(dt,mode=>{
+    if(!smoothers.has(mode))smoothers.set(mode,new SourceSmoother());
+    const points=smoothers.get(mode).update(mode===effect?sampled:camera.cachedSources(now,width,height,mode),dt,span);
+    const weight=engine.effectWeight(mode);
+    for(const point of points)tracked.push({...point,weight:point.weight*weight});
+    return points.length?points:fallback;
+  },effect,settings.force);
+  for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
+  if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
   paint(false,dt);
   showDiagnostics(now,tracked);
   frame=requestAnimationFrame(tick);
@@ -168,7 +181,7 @@ for(const name of ["effect","palette"])el(name).addEventListener("change",()=>{
   settings[name]=el(name).value;if(paused)paint(true);
 });
 el("pause").addEventListener("click",()=>{paused=!paused;if(paused)camera.stop();syncAnimation();});
-el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);pointer.active=false;paint(true);});
+el("reset").addEventListener("click",()=>{quality.setTarget(settings.count);engine.reset(settings.count);smoothers.clear();pointer.active=false;paint(true);});
 el("fullscreen").addEventListener("click",async()=>{
   try{
     if(document.fullscreenElement) await document.exitFullscreen();

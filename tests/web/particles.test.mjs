@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {ParticleEngine,fieldForce,MAX_SPEED,MAX_PARTICLES,MAX_DT,EFFECTS} from "../../src/web/particles.mjs";
+import {ParticleEngine,fieldForce,MAX_SPEED,MAX_PARTICLES,MAX_DT,EFFECTS,EFFECT_TRANSITION_SECONDS,SourceSmoother} from "../../src/web/particles.mjs";
 
 const source=[{x:100,y:50,active:true}];
 test("force directions differ for attraction, repulsion, vortex and flow",()=>{
@@ -104,7 +104,7 @@ test("optimized force matches original formula across all effects and source wei
     {x:0.001,y:0,active:true},{x:1e160,y:1e160,active:true},
     {x:50,y:50,active:false},{x:Infinity,y:0,active:true}
   ];
-  for(const effect of EFFECTS)for(const strength of [0,1.2,3])for(const [x,y] of [[0,0],[1,1],[540,960],[1920,1080]]){
+  for(const effect of EFFECTS.slice(0,4))for(const strength of [0,1.2,3])for(const [x,y] of [[0,0],[1,1],[540,960],[1920,1080]]){
     const actual=fieldForce(effect,x,y,sources,1.7,strength);
     const expected=referenceForce(effect,x,y,sources,1.7,strength);
     actual.forEach((v,i)=>assert.ok(Math.abs(v-expected[i])<1e-9,JSON.stringify({effect,x,y,actual,expected})));
@@ -112,7 +112,7 @@ test("optimized force matches original formula across all effects and source wei
 });
 test("optimized simulation preserves one-step reference physics with 18 sources",()=>{
   const sources=Array.from({length:18},(_,i)=>({x:i*23,y:i*9,weight:i/9,active:true}));
-  for(const effect of EFFECTS){
+  for(const effect of EFFECTS.slice(0,4)){
     const engine=new ParticleEngine(640,480,100,42),dt=1/60;
     const expected=engine.particles.map(p=>{
       const [ax,ay]=referenceForce(effect,p.x,p.y,sources,dt,3);
@@ -136,4 +136,67 @@ test("adaptive rendering bounds pixel count and reacts to moderate sustained loa
   assert.ok(q.count<1400);
   assert.ok(Math.abs(q.fps-1000/24)<1e-9);
   q.resetWindow();assert.equal(q.fps,null);
+});
+
+test("seven modes, distinct new forces and automatic cycle",()=>{
+  assert.equal(EFFECTS.length,7);
+  const a=fieldForce("attraction",50,50,source,0,1);
+  for(const effect of ["gravity","light-painting","particle-hands"])assert.notDeepEqual(fieldForce(effect,50,50,source,0,1),a);
+  const left=fieldForce("particle-hands",48,50,[{x:50,y:50,active:true},{x:200,y:50,active:true}],0,1);
+  assert.deepEqual(left,fieldForce("particle-hands",48,50,[{x:50,y:50,active:true}],0,1));
+});
+test("smooth effect transitions, interrupted transition and reset",()=>{
+  const e=new ParticleEngine(320,180,4,7);
+  e.step(1/60,source,"attraction");
+  assert.equal(e.effectWeight("attraction"),1);
+  e.step(1/60,source,"gravity");
+  assert.ok(e.effectWeight("gravity")>0&&e.effectWeight("gravity")<0.01);
+  for(let i=0;i<36;i++)e.step(1/60,source,"gravity");
+  assert.ok(e.effectWeight("gravity")>0.45&&e.effectWeight("gravity")<0.6);
+  e.step(1/60,source,"light-painting");
+  assert.ok(e.effectWeight("gravity")>0.45);
+  for(let i=0;i<Math.ceil(EFFECT_TRANSITION_SECONDS/MAX_DT)+1;i++)e.step(MAX_DT,source,"light-painting");
+  assert.deepEqual(e.effectMix,[{effect:"light-painting",weight:1}]);
+  e.reset();assert.equal(e.effectWeight("light-painting"),0);
+});
+test("smoother dampens jitter, follows fast motion, drops lost points and respects budget",()=>{
+  const filter=new SourceSmoother();
+  const point=(x,channel="hand",weight=1)=>({x,y:50,channel,weight,active:true});
+  filter.update([point(100)],1/60,500);
+  const p=filter.update([point(104)],1/60,500)[0];assert.ok(p.x>100&&p.x<102);
+  const q=filter.update([point(160)],1/60,500)[0];assert.ok(q.x>p.x&&q.x<160);
+  const r=filter.update([point(160,"eye")],1/60,500)[0];assert.equal(r.x,160);
+  assert.deepEqual(filter.update([],1/60,500),[]);
+  assert.equal(filter.update([point(10)],1/60,500)[0].x,10);
+  const many=filter.update([point(20,"hand",2),point(30,"eye",2),point(40,"body",2)],1/60,500);
+  assert.ok(many.reduce((s,p)=>s+p.weight,0)<=4.000001);
+  filter.reset();assert.equal(filter.update([point(80)],1/60,500)[0].x,80);
+});
+
+test("transition mixes each live geometry, including interrupted and automatic selection",async()=>{
+  const {resolveEffect,AUTO_EFFECT_SECONDS}=await import("../../src/web/particles.mjs");
+  const e=new ParticleEngine(1000,400,1,7),dt=1/60,strength=1.2;
+  const palm=[{x:300,y:100,weight:1.3,active:true}];
+  const tip=[{x:100,y:100,weight:.845,active:true}];
+  let lost=false;
+  const calls=[];
+  const get=mode=>{calls.push(mode);return lost?[]:mode==="light-painting"?tip:palm;};
+  const check=mode=>{
+    Object.assign(e.particles[0],{x:200,y:100,vx:0,vy:0});
+    calls.length=0;
+    e.step(dt,get,mode,strength);
+    let ax=0,ay=0;
+    for(const mix of e.effectMix){
+      const [x,y]=fieldForce(mix.effect,200,100,lost?[]:mix.effect==="light-painting"?tip:palm,e.time,strength);
+      ax+=x*mix.weight;ay+=y*mix.weight;
+    }
+    assert.equal(calls.length,e.effectMix.length);
+    assert.deepEqual(new Set(calls),new Set(e.effectMix.map(m=>m.effect)));
+    assert.ok(Math.abs(e.particles[0].vx-ax*dt*Math.exp(-1.5*dt))<1e-9);
+    assert.ok(Math.abs(e.particles[0].vy-ay*dt*Math.exp(-1.5*dt))<1e-9);
+  };
+  check("attraction");
+  check("light-painting");assert.ok(e.particles[0].vx>0,"old attraction must not reverse when geometry switches");
+  check(resolveEffect("auto",4*AUTO_EFFECT_SECONDS));
+  lost=true;check("particle-hands");
 });

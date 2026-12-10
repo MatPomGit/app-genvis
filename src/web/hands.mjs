@@ -11,8 +11,27 @@ export function handSources(landmarks,aspect=1){
     const y=palm.reduce((s,i)=>s+points[i].y,0)/palm.length;
     const scale=dist(points[0],points[9],aspect);
     const pinch=scale>0.0001?clamp(dist(points[4],points[8],aspect)/scale,0,2):1;
-    return [{x:clamp(x,0,1),y:clamp(y,0,1),weight:1+0.8*(1-clamp(pinch,0,1)),active:true}];
+    const tips=[0,4,8,12,16,20].map(i=>({x:clamp(1-points[i].x,0,1),y:clamp(points[i].y,0,1)}));
+    return [{x:clamp(x,0,1),y:clamp(y,0,1),weight:1+0.8*(1-clamp(pinch,0,1)),active:true,pinchRatio:pinch,tips}];
   });
+}
+/** Pinch hysteresis; spatial matching is temporary, not person/hand identification. */
+export class HandGestureTracker {
+  constructor(){this.previous=[];}
+  update(landmarks,aspect=1){
+    const remaining=this.previous.slice();
+    const next=handSources(landmarks,aspect).map(p=>{
+      let match=-1,distance=0.25;
+      for(let i=0;i<remaining.length;i++){
+        const d=Math.hypot(p.x-remaining[i].x,p.y-remaining[i].y);
+        if(d<distance){distance=d;match=i;}
+      }
+      const old=match>=0?remaining.splice(match,1)[0]:null;
+      return {...p,pinched:p.pinchRatio<(old?.pinched?0.55:0.35)};
+    });
+    this.previous=next;return next;
+  }
+  reset(){this.previous=[];}
 }
 const telemetryOrigin="https://odml.pa.googleapis.com";
 // Page-scoped defense in depth. CSP remains the independent network boundary.
@@ -59,12 +78,13 @@ export class CameraController{
   constructor({video,requestStream,createDetector=loadHandLandmarker,onState=()=>{},clock=()=>performance.now()}){
     Object.assign(this,{video,requestStream,createDetector,onState,clock});
     this.initializing=Promise.resolve();this.generation=0;this.state="idle";this.stream=null;this.detector=null;
+    this.gestures=new HandGestureTracker();
     this.hands=[];this.lastFrame=-1;this.lastInference=-Infinity;this.inferenceInterval=50;
   }
   setState(state,message=""){this.state=state;this.onState(state,message);}
   release(){
     const stream=this.stream,detector=this.detector;
-    this.stream=null;this.detector=null;this.hands=[];
+    this.stream=null;this.detector=null;this.hands=[];this.gestures.reset();
     this.lastFrame=-1;this.lastInference=-Infinity;this.activeMessage=null;this.inferenceInterval=50;
     if(stream)for(const track of stream.getTracks())track.stop();
     this.video.pause();this.video.srcObject=null;
@@ -114,7 +134,7 @@ export class CameraController{
     // Check worker health even when the video has stopped producing frames.
     try{this.detector?.checkHealth?.(now);}
     catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
-    if(now-this.lastInference>250)this.hands=[];
+    if(now-this.lastInference>250){this.hands=[];this.gestures.reset();}
     if(this.video.readyState>=2&&Number.isFinite(this.video.currentTime)&&this.video.currentTime!==this.lastFrame&&now-this.lastInference>=(this.detector.detectSources?this.inferenceInterval:1000/20)){
       this.lastFrame=this.video.currentTime;
       try{
@@ -126,15 +146,18 @@ export class CameraController{
           if(this.activeMessage!==message){this.activeMessage=message;this.setState("active",message);}
         }else{
           const result=this.detector.detectForVideo(this.video,now);
-          this.hands=handSources(result.landmarks,this.video.videoWidth/this.video.videoHeight);
+          this.hands=this.gestures.update(result.landmarks,this.video.videoWidth/this.video.videoHeight);
         }
         this.lastInference=now;
       }catch{this.stop("Błąd śledzenia · tryb kursora");return [];}
     }
-    if(now-this.lastInference>250)return [];
-    // Reweight and expire individual observations even between inference frames.
-    if(this.detector?.sources)this.hands=this.detector.sources(now,effect);
-    return this.hands.map(p=>({...p,x:p.x*width,y:p.y*height}));
+    return this.cachedSources(now,width,height,effect);
+  }
+  // Read only: reuse the same fresh model observations for each active force field.
+  cachedSources(now,width,height,effect="attraction"){
+    if(this.state!=="active"||!Number.isFinite(now)||now<this.lastInference||now-this.lastInference>250)return [];
+    const points=this.detector?.sources?this.detector.sources(now,effect):this.hands;
+    return points.map(p=>({...p,x:p.x*width,y:p.y*height}));
   }
 }
 

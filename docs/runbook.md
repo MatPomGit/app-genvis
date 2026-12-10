@@ -4,7 +4,7 @@
 
 Kamera: `python scripts/prepare_genvis.py` przygotowuje testowy build w build/genvis (wymaga npm i dostępu do sieci); następnie `python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis`. Jeśli katalog istnieje, przenieś poprzedni build przed ponowieniem. Raport asset-report.json zawiera obliczone hashe; build odrzuca brak pinu lub niezgodność pakietu/modelu. Raport nie jest zatwierdzeniem dystrybucji. Pauza, ukrycie karty lub zamknięcie strony zatrzymują kamerę; pierwsza próba uruchomienia jest automatyczna, wymaga zgody przeglądarki. Po przygotowaniu modelu wykonaj `python scripts/prepare_genvis_pages.py`. Kandydat build/genvis-pages jest odrębnym, lokalnym artefaktem. `GENVIS_REAL_ASSETS=1 python -m unittest discover -s tests -p test_web_assets.py -v` uruchamia smoke trzech modeli na syntetycznym Canvas z tego artefaktu. Lokalna aplikacja na localhost; publiczna wersja na HTTPS. Brak procesu backendowego i bazy. Użytkownik końcowy otwiera zatwierdzony adres w przeglądarce.
 
-Domyślny tryb Auto zmienia efekt co 20 s symulacji. Ręczne nadpisanie i powrót do Auto: rozwiń Ustawienia zaawansowane. Zamknięty panel usuwa kontrolki z układu i nawigacji klawiaturą. Pauza zatrzymuje cykl, reset zeruje czas symulacji. 
+Domyślny tryb Auto zmienia jeden z siedmiu efektów co 20 s symulacji, z przejściem 1,2 s. Ręczne nadpisanie i powrót do Auto: rozwiń Ustawienia zaawansowane. Zamknięty panel usuwa kontrolki z układu i nawigacji klawiaturą. Pauza zatrzymuje cykl, reset zeruje czas symulacji. 
 
 Diagnostyka: brak kamery lub odmowa zgody -> tryb kursora; błąd jednego modelu -> pozostałe dostępne źródła; błąd wszystkich modeli/WASM -> czytelny status i tryb kursora; niski FPS -> zmniejszenie liczby cząsteczek. Stop kamery ma zatrzymać wszystkie tracks. Sprawdzać logi bez danych wizyjnych. Zapis wyniku testu wraz z SHA, przeglądarką, OS i parametrami kamery.
 
@@ -29,3 +29,7 @@ Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamer
 Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych fixture. Awaria GPU powoduje pojedynczą próbę CPU; trzy kolejne błędy capture kończą sesję. Brak automatycznego ponowienia kamery. Dane syntetyczne z PR #7: CI 48423442457, 60 FPS; wynik nowego HEAD wymaga powtórzenia.
 
 Kontrola zdrowia workera jest wykonywana przy każdej aktywnej klatce renderowania, także bez nowych klatek wideo. Awaria lub timeout kończy sesję i zwalnia zasoby; ponowienie wymaga działania użytkownika. Regresje Node oraz nowy exact-HEAD CI są wymagane.
+
+0.3.0: Gravity przyciąga lokalnie i opada; Light Painting rysuje długie smugi, pinch zwiększa siłę przy palcu wskazującym; Particle Hands skupia cząsteczki przy próbkach dłoni. Przy braku dłoni działają inne dostępne punkty, kursor lub pole autonomiczne. Sprawdź każdy efekt w panelu zaawansowanym, płynność przejść, utratę i powrót dłoni oraz reset.
+
+Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego pola; utrata detekcji uruchamia fallback. Pinch po przerwie dłuższej od TTL rozpoczyna świeżą detekcję.

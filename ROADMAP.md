@@ -49,8 +49,8 @@ Zaznacz `[x]` tylko z dowodem potwierdzającym kryterium: ` | evidence: https://
 | Wersja | Zakres planowany |
 | --- | --- |
 | 0.1.0 | Kamera, automatyczna fuzja dłoni, pozy, głowy, tęczówek i centroidów sylwetki, automatyczny cykl Attraction/Repulsion/Vortex/Flow; kursor i podstawowe parametry; stabilizacja |
-| 0.2.0 | Rozszerzona stabilizacja gestów i przejść efektów po odbiorze MVP |
-| 0.3.0 | Gravity, Light Painting, Particle Hands |
+| 0.2.0 | Wygładzanie ruchu, gest pinch i przejścia sił; implementacja w kandydacie 0.3.0, CI/review do potwierdzenia |
+| 0.3.0 | Gravity, Light Painting, Particle Hands; implementacja w kandydacie, CI/review do potwierdzenia |
 | 0.4.0 | Particle Network, presety i palety |
 | 0.5.0 | Adaptacyjna jakość i benchmarki |
 | 0.6.0 | WebGL 2, jeśli Canvas 2D ogranicza wydajność |
@@ -72,3 +72,5 @@ PR #8: CI 48425043012 na 8cc3350fe7d476fd19100692b7a5e3b7f8c77f32 potwierdza wor
 2026-12-10: właściciel autoryzował publikację ([Issue #1](https://github.com/MatPomGit/app-genvis/issues/1#issuecomment-7586158104)); main 23701155b880a4f512779ff49dc35bac8842a1a3 push CI 48426197102 PASS. Uproszczono ręczne wdrożenie: SHA i wersja odczytywane automatycznie, bez parametrów i zmiennej repozytorium. Testy nowego HEAD, review, prawa, środowisko Pages i fizyczne dowody nadal wymagane.
 
 2026-12-10, E4 po E7 PR #9: zakres publicznego prototypu uproszczony na polecenie właściciela. Jedna flaga redystrybucji, CI i techniczny review, rzeczywiste reguły GitHub, izolowany artefakt i smoke. Fizyczna kamera, dodatnie fixture, benchmarki i pełna walidacja pozostają otwartymi zadaniami naukowymi oraz kryteriami stabilnego wydania, a nie bramkami podglądu. Aktualny HEAD wymaga CI; stan praw false, Pages niezweryfikowane.
+
+2026-12-10, E4: wspólny kandydat 0.3.0 obejmuje zakres 0.2.0 i 0.3.0. Brak osobnego wydania 0.2.0. Kryteria roadmapy pozostają otwarte do weryfikacji.

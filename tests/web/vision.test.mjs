@@ -103,3 +103,36 @@ test("GPU startup probes and falls back per model on actual execution failure",a
     assert.equal(closed,1);tracker.close();assert.equal(closed,4);
   }finally{if(previous===undefined)delete globalThis.OffscreenCanvas;else globalThis.OffscreenCanvas=previous;}
 });
+
+test("automatic light painting and particle hands use live fingertip geometry with fallback",()=>{
+  const palm={x:.4,y:.4,weight:1.3,kind:"hand",active:true,pinched:false,tips:Array.from({length:6},(_,i)=>({x:.4+i*.02,y:.4-i*.03}))};
+  const face=faceSources({faceLandmarks:[Array.from({length:478},()=>({x:.5,y:.5}))]});
+  const light=fuseSources({hand:[palm],face},"light-painting");
+  assert.equal(light.length,1);assert.equal(light[0].x,palm.tips[2].x);
+  assert.ok(fuseSources({hand:[{...palm,pinched:true}]},"light-painting")[0].weight>light[0].weight);
+  const shape=fuseSources({hand:[palm],face},"particle-hands");
+  assert.equal(shape.length,7);assert.ok(shape.every(p=>p.channel==="hand"));
+  assert.ok(shape.reduce((s,p)=>s+p.weight,0)<=4.000001);
+  for(const effect of ["gravity","light-painting","particle-hands"])assert.equal(fuseSources({face},effect).length,3);
+  assert.deepEqual(fuseSources({hand:[{...palm,active:false}]},"particle-hands"),[]);
+});
+
+test("vision hand pinch expires before reacquisition after model TTL",()=>{
+  let ratio=.2;
+  const detector={detectForVideo(){
+    const points=Array.from({length:21},(_,i)=>({x:.3+(i===9?.1:0),y:.4}));
+    points[8]={x:points[4].x+ratio*.1,y:points[4].y};
+    return {landmarks:[points]};
+  },close(){}};
+  const tracker=new VisionTracker({hand:detector});
+  const video={currentTime:1,width:640,height:480};
+  tracker.detectSources(video,100,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,true);
+  ratio=.45;video.currentTime++;
+  tracker.detectSources(video,160,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,true);
+  assert.deepEqual(tracker.sources(511,"light-painting"),[]);
+  video.currentTime++;tracker.detectSources(video,700,"light-painting");
+  assert.equal(tracker.tasks[0].points[0].pinched,false);
+  tracker.close();
+});
