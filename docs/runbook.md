@@ -16,7 +16,7 @@ E6.0: uruchom test realnych zasobów jak wyżej; w logu GENVIS_SYNTHETIC_METRICS
 
 Diagnostyka testu E6: ramka aplikacji wymaga `frame-src 'self'` wyłącznie w tymczasowym smoke.html. CSP produkcyjnego index.html pozostaje restrykcyjna; brak dostępu do DOM ramki jest błędem harnessu, a nie podstawą do osłabienia CSP aplikacji.
 
-E4 Pages: operator sprawdza csp_details w logu CI; nie rozluźnia CSP w celu usunięcia komunikatów. Workflow genvis-pages.yml jest ręczny, z bramką exact SHA, oboma flagami dystrybucji i zatwierdzeniem środowiska. Szczegóły w docs/genvis-pages.md. Brak autoryzacji lub brak dowodów oznacza HOLD; nie uruchamiać publikacji.
+E4 Pages: operator sprawdza csp_details w logu CI; nie rozluźnia CSP w celu usunięcia komunikatów. Workflow genvis-pages.yml uruchamia się ręcznie z main bez wpisywania SHA. GitHub przypina rewizję automatycznie; wymagane pozostają obie flagi dystrybucji i chronione środowisko github-pages. Szczegóły w docs/genvis-pages.md. Brak autoryzacji lub brak dowodów oznacza HOLD; nie uruchamiać publikacji.
 
 Audyt telemetrii: GENVIS_REAL_ASSETS=1 GENVIS_LONG_PRIVACY=1 python -m unittest discover -s tests -p test_web_assets.py -v po zbudowaniu lokalnego kandydata. Odczytaj telemetry_fetch_guard, telemetry_csp_violations i sustained_privacy z GENVIS_SYNTHETIC_METRICS. Zmiana endpointu lub kanału SDK wymaga ponownego audytu, bez osłabienia CSP.
 
