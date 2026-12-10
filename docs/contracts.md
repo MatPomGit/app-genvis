@@ -1,10 +1,10 @@
 # Interfejsy i kontrakty (projekt)
 
-**Status: PARTIAL_IMPLEMENTATION.** HandSample i wersjonowane presety pozostają projektowane. Właścicielem kontraktu aplikacji jest app-genvis.
+**Status: PARTIAL_IMPLEMENTATION.** HandSample pozostaje projektowany; wbudowane presety mają schemaVersion 1. Właścicielem kontraktu aplikacji jest app-genvis.
 
 - HandSample: monotoniczny timestampMs (ms), handedness (etykieta modelu), 21 landmarków x/y/z (znormalizowane współrzędne MediaPipe), opcjonalna pewność. Współrzędne ekranowe powstają w osobnej transformacji; z nie jest odległością metryczną.
 - InteractionSource: x/y w pikselach CSS, vx/vy w px/s, siła i promień, aktywność. E3: maksymalnie dwie dłonie; E6: do 18 źródeł geometrycznych; kursor to osobny tryb.
-- ParticleSettings: effectId, liczba cząsteczek (integer), siła, promień, rozmiar, długość smugi, paleta; walidacja skończonych wartości i jawnych zakresów. Presety otrzymają schemaVersion przed zapisem.
+- ParticleSettings: effectId, liczba cząsteczek (integer), siła, promień, rozmiar, długość smugi, paleta; walidacja skończonych wartości i jawnych zakresów. Wbudowane presety mają schemaVersion 1; brak zapisu.
 - Effect: funkcja pola sił dla pozycji cząsteczki, źródeł interakcji i czasu; bez I/O.
 - ParticleEngine: aktualizacja ze skończonym dt, ograniczenie prędkości i kontrolowane odradzanie przy granicach.
 
@@ -12,7 +12,7 @@ Klatki i landmarki są przejściowe, bez zapisu i transmisji. Eksport danych pom
 
 ## Kontrakt prototypu E2
 
-`ParticleEngine(width, height, count, seed)`, `step(dt, sources, effect, strength)`, `resize(width,height)`, `setCount(count)`, `reset(count)`. CSS px, px/s i sekundy; dt ograniczone do 0,05 s, prędkość do 420 px/s, liczba cząsteczek do 5000. Źródło: {x,y,active}. Efekty: attraction, repulsion, vortex, flow, gravity, light-painting, particle-hands. Ziarno determinuje inicjalizację. Brak zapisu stanu i eksportu. Testy: tests/web/particles.test.mjs.
+`ParticleEngine(width, height, count, seed)`, `step(dt, sources, effect, strength)`, `resize(width,height)`, `setCount(count)`, `reset(count)`. CSS px, px/s i sekundy; dt ograniczone do 0,05 s, prędkość do 420 px/s, liczba cząsteczek do 5000. Źródło: {x,y,active}. Efekty: attraction, repulsion, vortex, flow, gravity, light-painting, particle-hands, particle-network. Ziarno determinuje inicjalizację. Brak zapisu stanu i eksportu. Testy: tests/web/particles.test.mjs.
 
 ## Kontrakt E3
 
@@ -24,7 +24,7 @@ Klatki i landmarki są przejściowe, bez zapisu i transmisji. Eksport danych pom
 
 ## Automatyczny wybór efektu
 
-`resolveEffect(selection, elapsedSeconds)`: siedem istniejących identyfikatorów wybierane cyklicznie co AUTO_EFFECT_SECONDS = 20 s symulacji dla selection=auto; jawny poprawny identyfikator pozostaje stały. Ujemny lub nieskończony czas jest traktowany jak zero. Ta sama wartość zasila fuzję i fizykę. Domyślnie selektor i suwaki są zwinięte; użytkownik może otworzyć ustawienia zaawansowane, wybrać efekt i wrócić do Auto. Zegar symulacji zatrzymuje się podczas pauzy; reset zeruje zegar.
+`resolveEffect(selection, elapsedSeconds)`: osiem istniejących identyfikatorów wybierane cyklicznie co AUTO_EFFECT_SECONDS = 20 s symulacji dla selection=auto; jawny poprawny identyfikator pozostaje stały. Ujemny lub nieskończony czas jest traktowany jak zero. Ta sama wartość zasila fuzję i fizykę. Domyślnie selektor i suwaki są zwinięte; użytkownik może otworzyć ustawienia zaawansowane, wybrać efekt i wrócić do Auto. Zegar symulacji zatrzymuje się podczas pauzy; reset zeruje zegar.
 
 Stabilizacja E4: `loadVisionTracker(cancelled, load)` zamyka częściowy zestaw po anulowaniu; `CameraController` serializuje inicjalizacje. `VisionTracker.sources(now,effect)` zwraca aktualne wagi i egzekwuje TTL także między inferencjami. `degraded` oznacza ograniczony zestaw modeli; GUI wyświetla jedynie ogólny status. Fuzja obejmuje scenę, także wieloosobową, bez przypisywania punktów do tożsamości. `AdaptiveQuality` ogranicza liczbę cząsteczek względem wybranego maksimum; progi 22/19 ms i trzy szybkie okna przed zwiększeniem jakości są heurystykami, nie zwalidowanymi parametrami.
 
@@ -41,3 +41,5 @@ Optymalizacja płynności: globalna kadencja synchronicznego fallbacku CPU 50–
 0.2.0–0.3.0: SourceSmoother.update(sources,dt,span) dopasowuje najbliższy punkt kanału, wygładza współrzędne i wagi; brakujące punkty są usuwane, reset() usuwa stan. HandGestureTracker.update(landmarks,aspect) zwraca pinchRatio, pinched, tips; histereza 0,35/0,55. ParticleEngine.effectWeight(id) zwraca bieżącą wagę pola; wagi interpolują się przez 1,2 s i sumują do 1. Pierwszy krok wybiera efekt bez przejścia.
 
 E4 po E7: step(dt,sources,effect,strength) przyjmuje dotychczasową tablicę lub funkcję mode => aktualne źródła, wywoływaną raz na aktywne pole. cachedSources(now,width,height,effect) odczytuje świeży cache bez inferencji. Stan pinch wygasa po 250 ms w prostym kontrolerze i 350 ms w VisionTracker.
+
+0.5.0: networkLinks(particles,radius=72,maxLinks=3) zwraca {links,checks}; links to pary indeksów j<i w odległości <= radius, do 3 na nowy punkt, checks <= 32*N. PRESETS: pięć niezmiennych konfiguracji schemaVersion 1, PALETTES: sześć niezmiennych tablic 8 kolorów. AdaptiveQuality.scale = 1/.85/.7/.55, linkLimit = 3/2/1/1; progi i histereza pozostają 22/19 ms i trzy szybkie okna. Brak zapisu presetów.

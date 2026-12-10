@@ -32,6 +32,9 @@ class WebPrototypeTests(unittest.TestCase):
             text=True, capture_output=True, timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        for line in result.stdout.splitlines():
+            if "GENVIS_CORE_BENCHMARK " in line:
+                print("GENVIS_CORE_BENCHMARK " + line.split("GENVIS_CORE_BENCHMARK ", 1)[1], flush=True)
 
     def test_browser_smoke(self):
         chrome = self.require_tool("Chromium", ["chromium", "google-chrome", "chromium-browser"])

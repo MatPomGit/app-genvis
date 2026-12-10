@@ -209,6 +209,7 @@ test("network grid emits unique local links with bounded dense-scene work",async
   const dense=Array.from({length:5000},()=>({x:10,y:10}));
   const d=networkLinks(dense,72,3);
   assert.ok(d.links.length>0&&d.links.length<=dense.length*3);
+  assert.equal(new Set(d.links.flat()).size,dense.length);
   assert.ok(d.checks<=dense.length*32);
   assert.equal(new Set(d.links.map(x=>x.join(":"))).size,d.links.length);
   assert.deepEqual(networkLinks(dense,72,0),{links:[],checks:0});
@@ -236,4 +237,30 @@ test("adaptive quality reduces pixel and edge budgets and recovers with hysteres
   for(let i=0;i<600;i++)q.observe(16,1400);
   assert.equal(q.scale,1);assert.equal(q.linkLimit,3);
   q.setTarget(900);assert.equal(q.count,900);assert.equal(q.scale,1);
+});
+
+test("synthetic core benchmark reports every mode without a timing gate",async()=>{
+  const {networkLinks}=await import("../../src/web/particles.mjs");
+  const cases=[];
+  for(const count of [1400,5000])for(const effect of EFFECTS){
+    const engine=new ParticleEngine(1280,720,count,42);
+    const sources=Array.from({length:effect==="particle-hands"?14:18},(_,i)=>({x:120+i*53,y:180+(i%5)*90,weight:.2,active:true}));
+    const step=()=>{
+      engine.step(1/60,sources,effect,1.2);
+      return effect==="particle-network"?networkLinks(engine.particles):null;
+    };
+    for(let i=0;i<12;i++)step();
+    const times=[];let checks=0,links=0;
+    for(let i=0;i<30;i++){
+      const start=performance.now(),network=step();
+      times.push(performance.now()-start);
+      if(network){checks=Math.max(checks,network.checks);links=Math.max(links,network.links.length);}
+    }
+    times.sort((a,b)=>a-b);
+    const mean=times.reduce((a,b)=>a+b,0)/times.length;
+    cases.push({effect,count,sources:sources.length,frames:times.length,mean_ms:mean,p95_ms:times[Math.ceil(times.length*.95)-1],max_links:links,max_checks:checks});
+    assert.ok(Number.isFinite(mean)&&mean>=0);
+    assert.ok(checks<=32*count&&links<=3*count);
+  }
+  console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
 });

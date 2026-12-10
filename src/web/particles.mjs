@@ -215,43 +215,39 @@ export class SourceSmoother {
   }
 }
 
-/** Spatial grid. At most 32 candidate checks and 3 outgoing edges per point.
- * Each unordered pair is emitted at most once; dense cells are deliberately sampled.
+/** Spatial grid. At most 32 candidate checks and 3 edges per new point.
+ * Only earlier points are queried; a rolling 32-point cell sample covers dense scenes.
  */
 export function networkLinks(particles,radius=72,maxLinks=3){
   radius=clamp(finite(radius,72),8,160);
   maxLinks=Math.floor(clamp(finite(maxLinks,3),0,3));
   const links=[];
   if(!maxLinks)return {links,checks:0};
-  const cells=new Map(), locations=[];
+  const cells=new Map(),r2=radius*radius;
   const key=(x,y)=>x+","+y;
-  for(let i=0;i<particles.length;i++){
-    const p=particles[i];
-    if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){locations.push(null);continue;}
-    const x=Math.floor(p.x/radius),y=Math.floor(p.y/radius),k=key(x,y);
-    locations.push([x,y]);
-    if(!cells.has(k))cells.set(k,[]);
-    const cell=cells.get(k);
-    // Keep a bounded, deterministic sample of each dense cell.
-    if(cell.length<32)cell.push(i);
-  }
-  const r2=radius*radius;
   let checks=0;
   for(let i=0;i<particles.length;i++){
-    const loc=locations[i];if(!loc)continue;
-    const [x,y]=loc,p=particles[i];
+    const p=particles[i];
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+    const x=Math.floor(p.x/radius),y=Math.floor(p.y/radius);
     let budget=32,added=0;
     for(let dy=-1;dy<=1&&budget&&added<maxLinks;dy++){
       for(let dx=-1;dx<=1&&budget&&added<maxLinks;dx++){
-        for(const j of cells.get(key(x+dx,y+dy))??[]){
-          if(!budget||added>=maxLinks)break;
-          if(j<=i)continue;
+        const cell=cells.get(key(x+dx,y+dy));
+        if(!cell)continue;
+        // Visit recent points first, so even dense cells remain connected.
+        for(let k=cell.length-1;k>=0&&budget&&added<maxLinks;k--){
           budget--;checks++;
-          const q=particles[j],ddx=q.x-p.x,ddy=q.y-p.y,d2=ddx*ddx+ddy*ddy;
-          if(d2<=r2){links.push([i,j]);added++;}
+          const j=cell[k],q=particles[j],ddx=q.x-p.x,ddy=q.y-p.y;
+          if(ddx*ddx+ddy*ddy<=r2){links.push([j,i]);added++;}
         }
       }
     }
+    const k=key(x,y);
+    if(!cells.has(k))cells.set(k,[]);
+    const cell=cells.get(k);
+    if(cell.length===32)cell.shift();
+    cell.push(i);
   }
   return {links,checks};
 }
