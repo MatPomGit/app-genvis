@@ -22,7 +22,7 @@ Audyt telemetrii: GENVIS_REAL_ASSETS=1 GENVIS_LONG_PRIVACY=1 python -m unittest 
 
 Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jest przypięte i weryfikowane, kolejne uruchomienia korzystają z cache według zawartości. Opcjonalnie --cursor-only, --no-browser, --port. Serwer nasłuchuje wyłącznie na 127.0.0.1. Jeśli cache jest uszkodzony, przenieś wskazany katalog build/local przed ponowieniem. Ctrl+C kończy serwer. To alternatywa lokalna przed autoryzowanym Pages, nie publiczny deployment.
 
-Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe kontury w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Przy aktywnej kamerze bez detekcji grafika gaśnie. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
+Diagnostyka: włącz kamerę i sprawdź status detekcji oraz kolorowe kontury w polu cząsteczek. Przycisk Śledzenie przełącza widoczność. Przy aktywnej kamerze bez detekcji grafika przechodzi w neutralną animację. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
 
 Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback jest oznaczony w nagłówku. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
 
@@ -38,4 +38,6 @@ Po E7: przy zmianie efektu silnik miesza siły z aktualnych źródeł każdego p
 
 Naprawa publikacji 2026-12-10: po udokumentowanym audycie obecnych pinów jedyna flaga distribution_approved ma wartość true. Run workflow z main pozostaje bez parametrów. Przy zmianie pinów ponów ocenę; nie edytuj hashy ani CSP w celu obejścia błędu.
 
-0.5.1: przesuń dłoń z lewej na prawą stronę, a następnie wyjdź z kadru. Skupiska powinny podążać lokalnie za obserwacjami i zniknąć po ich wygaśnięciu. Nagłówek podaje efekt i tryb. Przy wyłączonej kamerze sprawdź to samo kursorem. Zrzut z 0.5.0 dokumentuje 38 FPS CPU; fizyczna walidacja poprawki pozostaje otwarta.
+0.5.1: przesuń dłoń z lewej na prawą stronę, a następnie wyjdź z kadru. Skupiska podążają za obserwacjami, po wygaśnięciu przechodzą do spokojnej grafiki. Nagłówek podaje efekt i tryb. Przy wyłączonej kamerze sprawdź to samo kursorem. Zrzut z 0.5.0 dokumentuje 38 FPS CPU; fizyczna walidacja poprawki pozostaje otwarta.
+
+0.5.2: benchmark porównuje baseline_mean_ms z mean_ms i raportuje speedup dla każdego trybu. Zachowuje się widoczność grafiki w trybie spoczynku; kontury nadal wygasają z TTL.

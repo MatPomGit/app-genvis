@@ -162,7 +162,7 @@ function tick(now) {
   const effectName=effectNames.get(engine.effect)??engine.effect;
   const info=effectName+" · "+(engine.tracking?(cameraEngaged?"sterowanie ciałem":"sterowanie kursorem"):(cameraEngaged?"spoczynek · oczekuję na detekcję":"spoczynek · porusz kursorem"));
   if(effectInfo.textContent!==info)effectInfo.textContent=info;
-  paint(false,dt);
+  paint(inputChanged&&engine.tracking,dt);
   const inputLabel=engine.tracking?inputKind:"idle";
   if(canvas.dataset.input!==inputLabel)canvas.dataset.input=inputLabel;
   showDiagnostics(now,trackedCount);

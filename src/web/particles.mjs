@@ -160,7 +160,7 @@ export class ParticleEngine {
   effectWeight(effect){return this.effectMix.find(v=>v.effect===effect)?.weight??0;}
   clearTracking(){this.tracking=false;}
   /** Persistent, neutral animation without retaining anatomical observations. */
-  stepIdle(dt,strength){
+  stepIdle(dt){
     const c=Math.cos(this.time*.12),s=Math.sin(this.time*.12);
     const alpha=1-Math.exp(-dt/.7);
     const breath=.92+.08*Math.sin(this.time*.5);
@@ -168,6 +168,7 @@ export class ParticleEngine {
     for(const p of this.particles){
       const x=this.width*.5+(p.cos*c-p.sin*s)*p.spread*rx;
       const y=this.height*.5+(p.sin*c+p.cos*s)*p.spread*ry;
+      if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){p.x=x;p.y=y;}
       p.px=p.x;p.py=p.y;
       p.x+=(x-p.x)*alpha;p.y+=(y-p.y)*alpha;
       p.vx=p.vy=0;p.tracked=false;
@@ -197,7 +198,7 @@ export class ParticleEngine {
     const wasTracking=this.tracking;
     this.tracking=modes.length>0;
     this.time+=dt;
-    if(!this.tracking){this.stepIdle(dt,strength);return;}
+    if(!this.tracking){this.stepIdle(dt);return;}
     const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
     const radius=clamp(Math.min(this.width,this.height)*.085*(.8+strength/6),24,90);
     const alpha=1-Math.exp(-dt/.09),speed=.35+.55*strength;

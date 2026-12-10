@@ -78,3 +78,5 @@ PR #8: CI 48425043012 na 8cc3350fe7d476fd19100692b7a5e3b7f8c77f32 potwierdza wor
 2026-12-10: PR #11 scalony, main fe5c62d, CI 48603297598 PASS. Ponowny audyt licencji dla prototypu: dokładne trzy modele LiteRT Community i deklaracja licencyjna SDK, zachowanie LICENSE/NOTICE; flaga dystrybucji true dla obecnych pinów. Rozszerzony audyt WASM, test CI poprawki i runtime Pages pozostają odrębne.
 
 2026-12-10: publiczna wersja 0.5.0, deployment 48611782023 SUCCESS. Zgłoszenie użytkownika: grafika niezależna od detekcji. Kandydat 0.5.1 zastępuje globalne siły lokalnym sterowaniem położeniem, usuwa celowniki z UI i dodaje testy przestrzennej reakcji. Dowody CI i sprawdzenie fizyczne do potwierdzenia.
+
+0.5.2: ciągła grafika spoczynkowa i optymalizacja rdzenia bez zmiany lokalnej geometrii 0.5.1. Testy porównawcze oraz CI przed publikacją.

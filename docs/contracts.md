@@ -44,4 +44,6 @@ E4 po E7: step(dt,sources,effect,strength) przyjmuje dotychczasową tablicę lub
 
 0.5.0: networkLinks(particles,radius=72,maxLinks=3) zwraca {links,checks}; links to pary indeksów j<i w odległości <= radius, do 3 na nowy punkt, checks <= 32*N. PRESETS: pięć niezmiennych konfiguracji schemaVersion 1, PALETTES: sześć niezmiennych tablic 8 kolorów. AdaptiveQuality.scale = 1/.85/.7/.55, linkLimit = 3/2/1/1; progi i histereza pozostają 22/19 ms i trzy szybkie okna. Brak zapisu presetów.
 
-0.5.1: stepTracked(dt,sources,effect,strength) przyjmuje tablicę lub callback per efekt. Używa aktualnych obserwacji jako lokalnych celów; p.x/y ograniczone do obszaru Canvas; bez źródła tracking=false, czas zatrzymany. Przy ponownym wejściu lub dużej zmianie celu pozycja i poprzednia pozycja są wyrównane. clearTracking() unieważnia przypisanie. Benchmark mierzy stepTracked; step pozostaje referencją historyczną.
+0.5.1: stepTracked(dt,sources,effect,strength) przyjmuje tablicę lub callback per efekt. Używa aktualnych obserwacji jako lokalnych celów; p.x/y ograniczone do obszaru Canvas; bez źródła tracking=false, neutralna grafika i zegar pozostają aktywne. Przy ponownym wejściu lub dużej zmianie celu pozycja i poprzednia pozycja są wyrównane. clearTracking() unieważnia przypisanie. Benchmark mierzy stepTracked; step pozostaje referencją historyczną.
+
+0.5.2: geometria prekomputowana przy zmianie liczności; posortowane kwantyle i skumulowane wagi dają dokładny przydział O(N+M) per efekt. stepIdle nie korzysta z danych detekcji.

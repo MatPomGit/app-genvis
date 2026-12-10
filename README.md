@@ -1,6 +1,6 @@
 # Generative Vision Studio
 
-**app-genvis | 0.5.1 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
+**app-genvis | 0.5.2 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
@@ -58,4 +58,6 @@ Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z his
 
 0.4.0–0.5.0: Particle Network łączy pobliskie cząsteczki w promieniu 72 px, reaguje na dotychczasowe źródła i uczestniczy w cyklu Auto. W zwiniętym panelu dostępne są presety Balanced, Calm, Energy, Network i Light oraz sześć palet (Aurora, Ember, Ocean, Neon, Monochrome, Solar). Ręczna zmiana oznacza własne ustawienia. Presety są wbudowane, bez zapisu. Adaptacyjna jakość reguluje liczbę cząsteczek, skalę Canvas (55–100% limitu bazowego) i limit krawędzi. Benchmark rdzenia raportuje czasy dla ośmiu trybów i 1400/5000 cząsteczek; CI 0.5.0 na main (48603297598) zakończyło się pomyślnie.
 
-0.5.1: wszystkie osiem efektów tworzy lokalne skupiska wokół aktualnych obserwacji dłoni, twarzy i ciała. Przemieszczenie obserwacji przesuwa skupisko; przy utracie detekcji grafika znika. Po wyłączeniu kamery grafika podąża za kursorem. Dotychczasowy rdzeń globalnych pól pozostaje wyłącznie referencją testów. Podgląd 0.5.0 opublikowano w CI 48611782023; poprawka 0.5.1 wymaga nowej weryfikacji.
+0.5.1: wszystkie osiem efektów tworzy lokalne skupiska wokół aktualnych obserwacji dłoni, twarzy i ciała. Przemieszczenie obserwacji przesuwa skupisko; przy utracie detekcji grafika przechodzi płynnie do neutralnego spoczynku. Po wyłączeniu kamery grafika podąża za kursorem. Dotychczasowy rdzeń globalnych pól pozostaje wyłącznie referencją testów. Podgląd 0.5.0 opublikowano w CI 48611782023; 0.5.1 scalono i CI main 48616233442 PASS; publiczna wersja pozostaje 0.5.0 do kolejnego wdrożenia.
+
+0.5.2: grafika pozostaje widoczna od startu i po utracie detekcji. Neutralne skupisko powoli obraca się i oddycha; podczas detekcji zachowana jest geometria 0.5.1. Przydział wag przez monotoniczne przejście O(N+M), prekomputacja geometrii oraz bufory wielokrotnego użytku. Porównawczy benchmark z rdzeniem 0.5.1 na tym samym runnerze, bez progu czasu; wynik wymaga CI.
