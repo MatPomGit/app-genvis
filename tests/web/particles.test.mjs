@@ -246,7 +246,7 @@ test("synthetic core benchmark reports every mode without a timing gate",async()
     const engine=new ParticleEngine(1280,720,count,42);
     const sources=Array.from({length:effect==="particle-hands"?14:18},(_,i)=>({x:120+i*53,y:180+(i%5)*90,weight:.2,active:true}));
     const step=()=>{
-      engine.step(1/60,sources,effect,1.2);
+      engine.stepTracked(1/60,sources,effect,1.2);
       return effect==="particle-network"?networkLinks(engine.particles):null;
     };
     for(let i=0;i<12;i++)step();
@@ -263,4 +263,35 @@ test("synthetic core benchmark reports every mode without a timing gate",async()
     assert.ok(checks<=32*count&&links<=3*count);
   }
   console.log("GENVIS_CORE_BENCHMARK "+JSON.stringify({node:process.version,platform:process.platform,arch:process.arch,seed:42,width:1280,height:720,warmup:12,cases}));
+});
+
+test("live graphics follow moving anatomical anchors for every effect and stop on loss",()=>{
+  for(const effect of EFFECTS){
+    const e=new ParticleEngine(1000,600,200,42),dt=1/60;
+    const point=(x,y)=>[{x,y,active:true,weight:1}];
+    const centroid=()=>e.particles.reduce((s,p)=>s+p.x,0)/e.particles.length;
+    e.stepTracked(dt,point(200,250),effect);
+    assert.ok(e.tracking);
+    assert.ok(e.particles.every(p=>Math.hypot(p.x-200,p.y-250)<100));
+    const before=centroid();
+    for(let i=0;i<18;i++)e.stepTracked(dt,point(320,250),effect);
+    assert.ok(centroid()-before>100, effect+" failed to follow");
+    assert.ok(e.particles.every(p=>Math.hypot(p.x-320,p.y-250)<100));
+    e.stepTracked(dt,[],effect);
+    assert.equal(e.tracking,false);
+    const frozen=e.particles.map(p=>[p.x,p.y]);
+    const time=e.time;
+    for(let i=0;i<60;i++)e.stepTracked(dt,[],effect);
+    assert.deepEqual(e.particles.map(p=>[p.x,p.y]),frozen);
+    assert.equal(e.time,time);
+    e.stepTracked(dt,point(990,590),effect);
+    assert.ok(e.particles.every(p=>p.x>=0&&p.x<1000&&p.y>=0&&p.y<600&&p.px===p.x&&p.py===p.y));
+  }
+});
+test("separate body regions attract separate visible clusters, not a global centroid",()=>{
+  const e=new ParticleEngine(1000,600,200,42);
+  e.stepTracked(1/60,[{x:150,y:250,active:true,weight:1},{x:850,y:250,active:true,weight:1}],"attraction");
+  assert.ok(e.particles.every(p=>p.x<250||p.x>750));
+  assert.ok(e.particles.filter(p=>p.x<250).length>80);
+  assert.ok(e.particles.filter(p=>p.x>750).length>80);
 });

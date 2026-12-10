@@ -107,13 +107,14 @@ export class ParticleEngine {
   reset(count = this.particles?.length ?? 1400) {
     this.random = seededRandom(this.seed);
     this.time = 0;
+    this.tracking=false;
     this.effect = null;this.effectMix=[];this.transitionFrom=[];this.transitionElapsed=0;
     this.particles = [];
     this.setCount(count);
   }
   createParticle() {
     const x = this.random() * this.width, y = this.random() * this.height;
-    return {x, y, px:x, py:y, vx:0, vy:0, color:Math.floor(this.random()*8)};
+    return {x, y, px:x, py:y, vx:0, vy:0, tracked:false, color:Math.floor(this.random()*8)};
   }
   setCount(count) {
     const n = Math.round(clamp(finite(count, 1400), 1, MAX_PARTICLES));
@@ -142,6 +143,72 @@ export class ParticleEngine {
     }
   }
   effectWeight(effect){return this.effectMix.find(v=>v.effect===effect)?.weight??0;}
+  clearTracking(){this.tracking=false;}
+  /** Live graphics: each particle has a bounded target relative to a current
+   * anatomical point, rather than a sum of competing global forces.
+   * No autonomous source, inertial drift, or wrapping in this path.
+   */
+  stepTracked(dt,sources=[],effect="attraction",strength=1.2){
+    dt=clamp(finite(dt,0),0,MAX_DT);
+    if(!dt)return;
+    effect=EFFECTS.includes(effect)?effect:"attraction";
+    this.updateEffect(effect,dt);
+    strength=clamp(finite(strength,1.2),0,3);
+    const modes=[];
+    for(const mode of this.effectMix){
+      let total=0;
+      const points=[];
+      for(const source of (typeof sources==="function"?sources(mode.effect):sources)){
+        if(!source.active||!Number.isFinite(source.x)||!Number.isFinite(source.y))continue;
+        const weight=clamp(finite(source.weight,1),0,2);
+        if(weight<=0)continue;
+        total+=weight;points.push({x:source.x,y:source.y,weight,cumulative:total});
+      }
+      if(points.length)modes.push({...mode,points,total});
+    }
+    const wasTracking=this.tracking;
+    this.tracking=modes.length>0;
+    if(!this.tracking){
+      for(const p of this.particles){p.px=p.x;p.py=p.y;p.vx=p.vy=0;p.tracked=false;}
+      return;
+    }
+    this.time+=dt;
+    const totalMix=modes.reduce((sum,m)=>sum+m.weight,0);
+    const radius=clamp(Math.min(this.width,this.height)*.085,24,90);
+    const alpha=1-Math.exp(-dt/.09);
+    for(let i=0;i<this.particles.length;i++){
+      const p=this.particles[i];
+      // Fixed stratified assignment, not a random reassignment every frame.
+      const slot=((i+.5)*.618033988749895)%1;
+      const phase=i*2.399963229728653;
+      const spread=Math.sqrt(((i+.5)*.754877666246693)%1);
+      let tx=0,ty=0;
+      for(const mode of modes){
+        const threshold=slot*mode.total;
+        const anchor=mode.points.find(q=>q.cumulative>threshold)??mode.points.at(-1);
+        let angle=phase,rx=radius*(.12+.62*spread),ry=rx,dy=0;
+        const speed=.35+.55*strength;
+        switch(mode.effect){
+          case "repulsion": rx=radius*(.65+.65*spread);ry=rx;break;
+          case "vortex": angle+=this.time*speed;rx=radius*(.25+.75*spread);ry=rx;break;
+          case "flow": angle+=this.time*speed*.6;rx=radius*(.3+.9*spread);ry=rx*.45;break;
+          case "gravity": angle+=this.time*speed*.75;rx=radius*.48*spread;ry=radius*.7*spread;dy=radius*.55;break;
+          case "light-painting": rx=radius*(.08+.25*spread)*Math.sqrt(anchor.weight);ry=rx;break;
+          case "particle-hands": rx=radius*(.07+.22*spread);ry=rx;break;
+          case "particle-network": rx=radius*(.25+.95*spread);ry=rx;break;
+        }
+        const w=mode.weight/totalMix;
+        tx+=(anchor.x+Math.cos(angle)*rx)*w;
+        ty+=(anchor.y+Math.sin(angle)*ry+dy)*w;
+      }
+      tx=clamp(tx,0,Math.max(0,this.width-.001));ty=clamp(ty,0,Math.max(0,this.height-.001));
+      const jump=!wasTracking||!p.tracked||!Number.isFinite(p.x)||!Number.isFinite(p.y)||
+        (p.x-tx)**2+(p.y-ty)**2>(2.5*radius)**2;
+      if(jump){p.x=p.px=tx;p.y=p.py=ty;}
+      else {p.px=p.x;p.py=p.y;p.x+=(tx-p.x)*alpha;p.y+=(ty-p.y)*alpha;}
+      p.vx=p.vy=0;p.tracked=true;
+    }
+  }
   step(dt, sources = [], effect = "attraction", strength = 1.2) {
     dt = clamp(finite(dt, 0), 0, MAX_DT);
     if (!dt) return;

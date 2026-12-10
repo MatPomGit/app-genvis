@@ -86,7 +86,7 @@ frame.addEventListener('load',async()=>{
   check(d.getElementById('countValue').value==='200'&&preset.value==='custom','count/custom preset');
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
-  check(pixels.some((v,i)=>i%4!==3&&v>80),'no visible particles');
+  check(!pixels.some((v,i)=>i%4!==3&&v>80),'idle canvas should be empty');
   // Exercise actual animation, not only select changes while paused.
   const errors=[];
   w.addEventListener('error',e=>errors.push(String(e.message)));
@@ -96,12 +96,19 @@ frame.addEventListener('load',async()=>{
     select.value=id;select.dispatchEvent(new w.Event('change'));
     d.getElementById('reset').click();
     const before=canvas.toDataURL();
+    const box=canvas.getBoundingClientRect();
+    canvas.dispatchEvent(new w.PointerEvent('pointermove',{clientX:box.left+box.width*.3,clientY:box.top+box.height*.5}));
     pause.click();check(pause.getAttribute('aria-pressed')==='false','resume '+id);
     for(let i=0;i<8;i++)await nextFrame();
-    check(canvas.dataset.effect===id,'effect not rendered '+id);
+    check(canvas.dataset.effect===id&&canvas.dataset.input==='cursor','effect not rendered '+id);
     check(canvas.toDataURL()!==before,'static canvas '+id);
     if(id==='particle-network')check(Number(canvas.dataset.links)>0,'network edges not rendered');
     check(errors.length===0,'runtime error '+errors.join('; '));
+    canvas.dispatchEvent(new w.PointerEvent('pointerleave'));
+    for(let i=0;i<4;i++)await nextFrame();
+    check(canvas.dataset.input==='idle','input loss '+id);
+    const idle=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    check(!idle.some((v,i)=>i%4!==3&&v>80),'ghost particles '+id);
     pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
   }
   select.value='auto';select.dispatchEvent(new w.Event('change'));

@@ -40,3 +40,11 @@ test("unchanged diagnostics skip redraw; expiry, force changes and resize repain
   renderer.reset();assert.equal(renderer.draw(400,200,{},[]),true);
   assert.equal(clears,5);
 });
+
+test("face overlay shows contours and iris centers without hundreds of dots",()=>{
+  const calls=[];
+  const ctx=Object.fromEntries(["clearRect","beginPath","moveTo","lineTo","arc","stroke","fill"].map(k=>[k,(...args)=>calls.push([k,...args])]));
+  const face=diagnosticLandmarks("face",[Array.from({length:478},()=>({x:.5,y:.5}))]);
+  drawDiagnostics(ctx,200,100,{face},[]);
+  assert.equal(calls.filter(c=>c[0]==="arc").length,2);
+});

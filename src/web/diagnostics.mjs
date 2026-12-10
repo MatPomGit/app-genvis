@@ -38,8 +38,9 @@ export function drawDiagnostics(ctx,width,height,groups,sources){
     ctx.beginPath();
     for(const points of skeletons)for(let i=0;i<points.length;i++){
       const p=points[i];if(!p)continue;
-      // All 478 face points, with the two iris centers enlarged.
-      const radius=kind==="face"?(i===468||i===473?4:1):2.5;
+      // Face contours already show the geometry; only iris centers need dots.
+      if(kind==="face"&&i!==468&&i!==473)continue;
+      const radius=kind==="face"?3:2;
       ctx.moveTo(p.x*width+radius,p.y*height);
       ctx.arc(p.x*width,p.y*height,radius,0,2*Math.PI);
     }
