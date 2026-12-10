@@ -1,6 +1,6 @@
 # Generative Vision Studio
 
-**app-genvis | 0.5.2 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
+**app-genvis | 0.5.3 (kandydat) | PROTOTYP / WALIDACJA TECHNICZNA.** Autor: Mateusz Pomianek.
 
 Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowieka przed kamerą internetową. Aplikacja jest przeznaczona do kreatywnych instalacji, demonstracji i zabawy z grafiką cząsteczkową. Docelowo działa bez instalacji w przeglądarce, na statycznej stronie HTTPS.
 
@@ -60,4 +60,6 @@ Zakres 0.2.0–0.3.0: adaptacyjne wygładzanie punktów siły i wag, pinch z his
 
 0.5.1: wszystkie osiem efektów tworzy lokalne skupiska wokół aktualnych obserwacji dłoni, twarzy i ciała. Przemieszczenie obserwacji przesuwa skupisko; przy utracie detekcji grafika przechodzi płynnie do neutralnego spoczynku. Po wyłączeniu kamery grafika podąża za kursorem. Dotychczasowy rdzeń globalnych pól pozostaje wyłącznie referencją testów. Podgląd 0.5.0 opublikowano w CI 48611782023; 0.5.1 scalono i CI main 48616233442 PASS; publiczna wersja pozostaje 0.5.0 do kolejnego wdrożenia.
 
-0.5.2: grafika pozostaje widoczna od startu i po utracie detekcji. Neutralne skupisko powoli obraca się i oddycha; podczas detekcji zachowana jest geometria 0.5.1. Przydział wag przez monotoniczne przejście O(N+M), prekomputacja geometrii oraz bufory wielokrotnego użytku. Porównawczy benchmark z rdzeniem 0.5.1 na tym samym runnerze, bez progu czasu; wynik wymaga CI.
+0.5.2: grafika pozostaje widoczna od startu i po utracie detekcji. Neutralne skupisko powoli obraca się i oddycha; podczas detekcji zachowana jest geometria 0.5.1. Przydział wag przez monotoniczne przejście O(N+M), prekomputacja geometrii oraz bufory wielokrotnego użytku. CI main 48630079979: 5000 cząsteczek średnio -20,5%, 1400 +85,8% względem 0.5.1 (końcowy benchmark).
+
+0.5.3: przy jednym aktywnym efekcie obliczenia celu i aktualizacja położenia odbywają się w jednym przebiegu, bez zerowania buforów. Przy przejściach zachowane jest mieszanie. Benchmark 32 scenariuszy (200/850/1400/5000 cząsteczek, osiem efektów), 180 klatek rozgrzewki i 60 sparowanych bloków po cztery klatki na implementację. Wynik wymaga CI.
