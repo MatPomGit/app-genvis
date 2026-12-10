@@ -58,10 +58,10 @@ frame.addEventListener('load',async()=>{
   check(d.getElementById('diagnostics').disabled&&d.getElementById('diagnostics').getAttribute('aria-pressed')==='true','diagnostics defaults');
   const select=d.getElementById('effect');
   const advanced=d.getElementById('advanced');
-  check(select.options.length===8&&select.value==='auto','automatic effect by default');
-  check(['gravity','light-painting','particle-hands'].every(id=>[...select.options].some(o=>o.value===id)),'new effects');
+  check(select.options.length===9&&select.value==='auto','automatic effect by default');
+  check(['gravity','light-painting','particle-hands','particle-network'].every(id=>[...select.options].some(o=>o.value===id)),'new effects');
   const controls=[...advanced.querySelectorAll('select,input')];
-  check(controls.length===7,'advanced control inventory');
+  check(controls.length===8,'advanced control inventory');
   const collapsed=()=>!advanced.open&&controls.every(control=>control.getClientRects().length===0);
   check(collapsed(),'advanced controls hidden');
   select.focus();
@@ -71,10 +71,16 @@ frame.addEventListener('load',async()=>{
   check(advanced.open&&controls.every(control=>control.getClientRects().length>0),'advanced settings accessible');
   select.focus();
   check(d.activeElement===select,'open selector accepts focus');
+  const preset=d.getElementById('preset'),palette=d.getElementById('palette');
+  check(preset.options.length===6&&palette.options.length===6,'preset/palette inventory');
+  preset.value='network';preset.dispatchEvent(new w.Event('change'));
+  check(select.value==='particle-network'&&palette.value==='monochrome'&&d.getElementById('count').value==='1100','preset applies');
+  preset.value='balanced';preset.dispatchEvent(new w.Event('change'));
+  check(select.value==='auto'&&palette.value==='aurora','balanced preset');
   for(const option of select.options){select.value=option.value;select.dispatchEvent(new w.Event('change'))}
   select.value='auto';select.dispatchEvent(new w.Event('change'));
   const count=d.getElementById('count');count.value='200';count.dispatchEvent(new w.Event('input'));
-  check(d.getElementById('countValue').value==='200','count');
+  check(d.getElementById('countValue').value==='200'&&preset.value==='custom','count/custom preset');
   d.getElementById('reset').click();
   const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
   check(pixels.some((v,i)=>i%4!==3&&v>80),'no visible particles');
@@ -83,7 +89,7 @@ frame.addEventListener('load',async()=>{
   w.addEventListener('error',e=>errors.push(String(e.message)));
   w.addEventListener('unhandledrejection',e=>errors.push(String(e.reason)));
   const nextFrame=()=>new Promise(resolve=>w.requestAnimationFrame(resolve));
-  for(const id of ['gravity','light-painting','particle-hands']){
+  for(const id of ['gravity','light-painting','particle-hands','particle-network']){
     select.value=id;select.dispatchEvent(new w.Event('change'));
     d.getElementById('reset').click();
     const before=canvas.toDataURL();
@@ -91,6 +97,7 @@ frame.addEventListener('load',async()=>{
     for(let i=0;i<8;i++)await nextFrame();
     check(canvas.dataset.effect===id,'effect not rendered '+id);
     check(canvas.toDataURL()!==before,'static canvas '+id);
+    if(id==='particle-network')check(Number(canvas.dataset.links)>0,'network edges not rendered');
     check(errors.length===0,'runtime error '+errors.join('; '));
     pause.click();check(pause.getAttribute('aria-pressed')==='true','pause '+id);
   }
