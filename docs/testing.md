@@ -26,7 +26,7 @@ CI buduje stronę statyczną bez publikacji: `python -m mkdocs build --strict` o
 
 ## Prototyp Web E2
 
-`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Smoke sprawdza UI, aktywne klatki, położenie skupiska przy ruchu kursora, ciągłość grafiki bez wejścia, pauzę i reset.
+`node --test tests/web/particles.test.mjs`: deterministyczność, kierunki sił, ograniczenia, resize, wrap i przypadki brzegowe. `python -m unittest discover -s tests -p test_web_prototype.py -v`: wywołanie Node oraz Chromium z syntetycznym scenariuszem na serwerze loopback. Na CI brak wymaganego narzędzia jest błędem; lokalnie kontrola może być SKIPPED z uzasadnieniem. Smoke sprawdza UI, klatki, ruch skupiska, grafikę bez wejścia, pauzę i reset. Limity: 60 s na pierwsze HTTP, 45 s na wynik UI; bez ponowień.
 
 ## MediaPipe E3/E4
 
