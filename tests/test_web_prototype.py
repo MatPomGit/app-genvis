@@ -148,12 +148,18 @@ frame.addEventListener('load',async()=>{
  await fetch('/__smoke_result',{method:'POST',body:JSON.stringify({result:document.body.dataset.result,detail:document.body.textContent.slice(0,2000)})});
 });
 </script>""", encoding="utf-8")
+            page_requested = threading.Event()
             completed = threading.Event()
             reports = []
 
             class Handler(http.server.SimpleHTTPRequestHandler):
                 def __init__(self, *args, **kwargs):
                     super().__init__(*args, directory=tmp, **kwargs)
+
+                def do_GET(self):
+                    if self.path == "/smoke.html":
+                        page_requested.set()
+                    super().do_GET()
 
                 def do_POST(self):
                     if self.path != "/__smoke_result":
@@ -182,7 +188,9 @@ frame.addEventListener('load',async()=>{
                             f"http://127.0.0.1:{server.server_port}/smoke.html",
                         ], stdout=log, stderr=log)
                         try:
-                            received = completed.wait(30)
+                            # Allow a slow Chromium launch without consuming the UI test budget.
+                            started = page_requested.wait(60)
+                            received = started and completed.wait(45)
                         finally:
                             browser.terminate()
                             try:
@@ -192,7 +200,8 @@ frame.addEventListener('load',async()=>{
                                 browser.wait(timeout=5)
                         log.seek(0)
                         diagnostics = log.read().decode("utf-8", errors="replace")[-12000:]
-                    self.assertTrue(received, "Browser did not report completion: " + diagnostics)
+                    self.assertTrue(started, "Chromium did not request smoke page within 60 s: " + diagnostics)
+                    self.assertTrue(received, "Browser UI did not report completion within 45 s: " + diagnostics)
                     self.assertEqual(len(reports), 1)
                     report = json.loads(reports[0])
                     self.assertEqual(report["result"], "pass", str(report) + diagnostics)

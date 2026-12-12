@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-12: smoke Chromium rozdziela limit startu (60 s) od limitu wykonania UI (45 s), z osobną diagnostyką i bez ponawiania testu lub zmiany asercji.
+
 - 2026-12-10: 0.6.0: retry CPU worker, skalowanie wejścia CPU, opcjonalna maska CPU, krótka stabilizacja detekcji, filtr konturów, odrębne profile ośmiu efektów, pomiary kosztu i wersja w nagłówku, uproszczone polskie UI.
 
 - 2026-12-10: 0.5.3: pojedynczy efekt w jednym przebiegu bez buforów akumulacji, współczynniki aktualizowane przy zmianie źródła, rozszerzony sparowany benchmark i regresja zgodności położeń. Zachowana grafika spoczynkowa.
