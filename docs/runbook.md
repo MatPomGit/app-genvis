@@ -4,7 +4,7 @@
 
 Kamera: `python scripts/prepare_genvis.py` przygotowuje testowy build w build/genvis (wymaga npm i dostępu do sieci); następnie `python -m http.server 8000 --bind 127.0.0.1 --directory build/genvis`. Jeśli katalog istnieje, przenieś poprzedni build przed ponowieniem. Raport asset-report.json zawiera obliczone hashe; build odrzuca brak pinu lub niezgodność pakietu/modelu. Raport nie jest zatwierdzeniem dystrybucji. Pauza, ukrycie karty lub zamknięcie strony zatrzymują kamerę; pierwsza próba uruchomienia jest automatyczna, wymaga zgody przeglądarki. Po przygotowaniu modelu wykonaj `python scripts/prepare_genvis_pages.py`. Kandydat build/genvis-pages jest odrębnym, lokalnym artefaktem. `GENVIS_REAL_ASSETS=1 python -m unittest discover -s tests -p test_web_assets.py -v` uruchamia smoke trzech modeli na syntetycznym Canvas z tego artefaktu. Lokalna aplikacja na localhost; publiczna wersja na HTTPS. Brak procesu backendowego i bazy. Użytkownik końcowy otwiera zatwierdzony adres w przeglądarce.
 
-Domyślny tryb Przyciąganie reaguje wyłącznie na centra dłoni, jak na kursor. Opcjonalny tryb Auto zmienia jeden z ośmiu efektów co 20 s symulacji, z przejściem 1,2 s. Ręczne nadpisanie i powrót do Auto: rozwiń Ustawienia zaawansowane. Zamknięty panel usuwa kontrolki z układu i nawigacji klawiaturą. Pauza zatrzymuje cykl, reset zeruje czas symulacji. 
+Domyślne Przyciąganie: centra dłoni jak kursor. Auto: osiem efektów co 20 s symulacji, przejście 1,2 s. Wybór efektu w Ustawieniach zaawansowanych; zamknięty panel ukrywa kontrolki i fokus. Pauza zatrzymuje cykl, reset zeruje czas. 
 
 Diagnostyka: brak kamery lub odmowa zgody -> tryb kursora; błąd jednego modelu -> pozostałe dostępne źródła; błąd wszystkich modeli/WASM -> czytelny status i tryb kursora; niski FPS -> zmniejszenie liczby cząsteczek. Stop kamery ma zatrzymać wszystkie tracks. Sprawdzać logi bez danych wizyjnych. Zapis wyniku testu wraz z SHA, przeglądarką, OS i parametrami kamery.
 
@@ -24,7 +24,7 @@ Uruchomienie gotowego frontendu lokalnie: ./run.sh; pierwsze pobranie modeli jes
 
 Diagnostyka: włącz kamerę, sprawdź brak konturów i reakcję wyłącznie na dłonie. Przycisk Śledzenie włącza lub wyłącza opcjonalne kontury i status detekcji. Przy aktywnej kamerze bez detekcji grafika przechodzi w neutralną animację. Sprawdź każdy model, ruch ręki i znikanie markerów po wyjściu z kadru; raportuj rzeczywisty wynik.
 
-Przy klatkowaniu porównaj FPS i liczbę cząsteczek w nagłówku w trybie kamery oraz kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; widoczna diagnostyka pozostaje domyślnie aktywna. Inferencja jest preferencyjnie izolowana w workerze; CPU fallback na wątku UI odróżniono od CPU worker. Odczytaj worker_inference i automatic_camera z raportu CI; GPU fizyczny i pełny egress wymagają osobnego audytu.
+Przy klatkowaniu porównaj FPS i liczbę cząsteczek dla kamery i kursora. Kadencja inferencji i skala Canvas adaptują obciążenie; diagnostyka jest domyślnie ukryta. Preferowany worker; CPU fallback w UI jest oznaczony osobno. Odczytaj worker_inference i automatic_camera z CI; fizyczny GPU i pełny egress wymagają osobnego audytu.
 
 Po E7: sprawdź worker_csp w CI, worker_positive wyłącznie dla zatwierdzonych fixture. Awaria GPU powoduje pojedynczą próbę CPU; trzy kolejne błędy capture kończą sesję. Brak automatycznego ponowienia kamery. Dane syntetyczne z PR #7: CI 48423442457, 60 FPS; wynik nowego HEAD wymaga powtórzenia.
 
