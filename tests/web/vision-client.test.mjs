@@ -116,3 +116,15 @@ test("preferred tracker retries CPU worker before synchronous fallback",async()=
   });
   assert.equal(fallback.executionMode,"main");assert.equal(fallback.backend,"CPU");
 });
+
+test("worker default attraction ignores non-hand observations independently of diagnostics",()=>{
+  const {tracker:t}=fake();
+  const task=(kind,channel)=>({kind,active:true,at:0,points:[{x:.4,y:.3,weight:1.8,kind:channel,active:true}],landmarks:[[{}]]});
+  t.tasks=[task("face","head"),task("pose","body")];
+  assert.deepEqual(t.sources(0,"attraction"),[]);
+  t.tasks.push(task("hand","hand"));
+  const expected=[{x:.4,y:.3,active:true,channel:"hand",weight:1}];
+  assert.deepEqual(t.sources(0,"attraction"),expected);
+  t.setDiagnostics(false);assert.deepEqual(t.sources(0,"attraction"),expected);
+  t.close();
+});

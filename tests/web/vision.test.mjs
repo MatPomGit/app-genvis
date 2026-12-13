@@ -18,11 +18,11 @@ test("pose confidence and coarse silhouette",()=>{
 });
 test("automatic selection uses effect, avoids duplicate head, limits total force",()=>{
   const groups={face:faceSources({faceLandmarks:[face]}),pose:poseSources({landmarks:[pose]}),hand:[{x:0.1,y:0.2,weight:1.8,kind:"hand",active:true}]};
-  const a=fuseSources(groups,"attraction"),b=fuseSources(groups,"flow");
+  const a=fuseSources(groups,"vortex"),b=fuseSources(groups,"flow");
   assert.equal(a.length,11);assert.notDeepEqual(a,b);
   assert.ok(a.reduce((s,p)=>s+p.weight,0)<=4.000001);
   assert.ok(a.every(p=>!("kind" in p)));
-  assert.equal(fuseSources({pose:groups.pose}).length,8);
+  assert.equal(fuseSources({pose:groups.pose},"flow").length,8);
   assert.deepEqual(fuseSources({}),[]);
 });
 test("round robin uses one detector per call, expires stale data and isolates failure",()=>{
@@ -55,7 +55,7 @@ test("cooperative cancellation closes partial models and skips remaining loads",
 test("cached observations are reweighted and expire without inference",()=>{
   const tracker=new VisionTracker({face:{detectForVideo(){return {faceLandmarks:[face]};},close(){}}});
   const video={currentTime:1};
-  const a=tracker.detectSources(video,0,"attraction");
+  const a=tracker.detectSources(video,0,"flow");
   assert.notDeepEqual(a,tracker.sources(1,"vortex"));
   assert.deepEqual(tracker.sources(351,"flow"),[]);
   assert.equal(tracker.degraded,true);tracker.close();
@@ -144,11 +144,11 @@ test("misses never refresh observation time and all sources expire at the origin
   let result={faceLandmarks:[face]};
   const tracker=new VisionTracker({face:{detectForVideo(){return result;},close(){}}});
   const video={currentTime:1};
-  tracker.detectSources(video,0,"attraction");
+  tracker.detectSources(video,0,"flow");
   result={faceLandmarks:[]};video.currentTime++;
-  assert.equal(tracker.detectSources(video,100,"attraction").length,3);
+  assert.equal(tracker.detectSources(video,100,"flow").length,3);
   assert.equal(tracker.status(100).face.age,100);
-  video.currentTime++;assert.deepEqual(tracker.detectSources(video,200,"attraction"),[]);
+  video.currentTime++;assert.deepEqual(tracker.detectSources(video,200,"flow"),[]);
   assert.equal(tracker.status(200).face.detected,false);
   tracker.close();
 });
@@ -159,4 +159,12 @@ test("CPU pose skips expensive segmentation by default; full-mask research optio
   const a=await loadVisionTracker(()=>false,load);a.close();
   const b=await loadVisionTracker(()=>false,load,{cpuSegmentation:true});b.close();
   assert.deepEqual(flags,[false,true]);
+});
+
+test("default attraction accepts only hands with cursor weight, never face or pose fallback",()=>{
+  const hand={x:.2,y:.6,weight:1.8,kind:"hand",active:true};
+  const other={face:faceSources({faceLandmarks:[face]}),pose:poseSources({landmarks:[pose]}),silhouette:[{x:.5,y:.5,weight:1,kind:"silhouette",active:true}]};
+  assert.deepEqual(fuseSources(other),[]);
+  assert.deepEqual(fuseSources({...other,hand:[hand,{...hand,x:.8}]}),[{x:.2,y:.6,active:true,channel:"hand",weight:1},{x:.8,y:.6,active:true,channel:"hand",weight:1}]);
+  assert.deepEqual(fuseSources({...other,hand:[{...hand,active:false}]}),[]);
 });

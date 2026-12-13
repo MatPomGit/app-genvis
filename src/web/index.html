@@ -14,12 +14,12 @@
       <canvas id="canvas" tabindex="0" aria-label="Pole cząsteczek. Przesuwaj kursor lub użyj klawiszy strzałek."></canvas>
       <canvas id="trackingOverlay" hidden aria-hidden="true"></canvas>
       <video id="webcam" muted playsinline hidden aria-label="Lustrzany podgląd kamery"></video>
-      <header><span>GenVis Studio <small id="appVersion">0.6.0</small></span><span id="status" role="status">Tryb kursora</span><span id="effectInfo">Porusz kursorem</span><span id="perfInfo" aria-hidden="true"></span><button id="camera" aria-pressed="false">Włącz kamerę</button><button id="diagnostics" aria-pressed="true" disabled>Śledzenie</button></header>
+      <header><span>GenVis Studio <small id="appVersion">0.6.0</small></span><span id="status" role="status">Tryb kursora</span><span id="effectInfo">Porusz kursorem</span><span id="perfInfo" aria-hidden="true"></span><button id="camera" aria-pressed="false">Włącz kamerę</button><button id="diagnostics" aria-pressed="false" disabled>Śledzenie</button></header>
       <div id="trackingInfo" hidden role="status"></div>
     </section>
     <aside aria-label="Ustawienia efektu">
       <h1>Pole cząsteczek</h1>
-      <p>Porusz dłonią lub głową, aby sterować grafiką. Bez detekcji animacja pozostaje widoczna.</p>
+      <p>Domyślnie porusz dłonią, aby przyciągać cząsteczki. Bez detekcji animacja pozostaje widoczna.</p>
       <details id="advanced">
         <summary>Ustawienia zaawansowane</summary>
         <div class="advanced-controls">
@@ -34,8 +34,8 @@
       </select>
       <label for="effect">Efekt</label>
       <select id="effect">
-        <option value="auto" selected>Automatyczny</option>
-        <option value="attraction">Przyciąganie</option>
+        <option value="auto">Automatyczny</option>
+        <option value="attraction" selected>Przyciąganie</option>
         <option value="repulsion">Odpychanie</option>
         <option value="vortex">Wir</option>
         <option value="flow">Przepływ</option>

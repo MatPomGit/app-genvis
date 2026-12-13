@@ -65,10 +65,10 @@ frame.addEventListener('load',async()=>{
   check(d.getElementById('camera').getAttribute('aria-pressed')==='false','camera initially off');
   check(d.getElementById('webcam').hidden,'preview initially hidden');
   check(d.getElementById('trackingOverlay').hidden&&d.getElementById('trackingInfo').hidden,'no fake detection before camera');
-  check(d.getElementById('diagnostics').disabled&&d.getElementById('diagnostics').getAttribute('aria-pressed')==='true','diagnostics defaults');
+  check(d.getElementById('diagnostics').disabled&&d.getElementById('diagnostics').getAttribute('aria-pressed')==='false','diagnostics defaults');
   const select=d.getElementById('effect');
   const advanced=d.getElementById('advanced');
-  check(select.options.length===9&&select.value==='auto','automatic effect by default');
+  check(select.options.length===9&&select.value==='attraction','attraction effect by default');
   check(['gravity','light-painting','particle-hands','particle-network'].every(id=>[...select.options].some(o=>o.value===id)),'new effects');
   const controls=[...advanced.querySelectorAll('select,input')];
   check(controls.length===8,'advanced control inventory');
@@ -86,7 +86,7 @@ frame.addEventListener('load',async()=>{
   preset.value='network';preset.dispatchEvent(new w.Event('change'));
   check(select.value==='particle-network'&&palette.value==='monochrome'&&d.getElementById('count').value==='1100','preset applies');
   preset.value='balanced';preset.dispatchEvent(new w.Event('change'));
-  check(select.value==='auto'&&palette.value==='aurora','balanced preset');
+  check(select.value==='attraction'&&palette.value==='aurora','balanced preset');
   for(const option of select.options){select.value=option.value;select.dispatchEvent(new w.Event('change'))}
   select.value='auto';select.dispatchEvent(new w.Event('change'));
   const count=d.getElementById('count');count.value='200';count.dispatchEvent(new w.Event('input'));

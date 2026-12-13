@@ -40,7 +40,7 @@ Dowód E3: https://github.com/MatPomGit/app-genvis/actions/runs/48398859870 (HEA
 
 Testy Node w tests/web/vision.test.mjs: osobne pozycje obu tęczówek i głowy, filtr widoczności pozy, centroidy maski, wybór wag wg efektu, ograniczenie sumy wag i brak redundantnej głowy, round robin, TTL i awaria modelu. Test realnych zasobów wymaga inicjalizacji wszystkich trzech modeli i wykonania inferencji na pustych klatkach. Brak detekcji na pustej klatce jest kontrolą negatywną, nie dowodem skuteczności detekcji osoby, jakości maski lub dokładności spojrzenia. 
 
-## Domyślny tryb Auto
+## Domyślne przyciąganie i opcjonalny tryb Auto
 
 Test jednostkowy sprawdza granice czasowe, powtarzalność cyklu i ręczne nadpisanie; Chromium sprawdza domyślnie zwinięty panel, ukrycie selektora, dostępność przycisku kamery, rozwinięcie i ponowne zwinięcie. E4.0: CI 48403720676 na adb6ab7 wykazał, że zwinięty details zachowywał prostokąty układu potomków w Chromium. Jawna reguła CSS display:none dla zamkniętego panelu usuwa je z układu. Regresja sprawdza wszystkie siedem kontrolek, brak fokusu zamkniętego selektora, fokus po rozwinięciu i ponowne ukrycie. Test nie jest pomiarem jakości wizualnej przejść.
 

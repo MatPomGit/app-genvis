@@ -29,7 +29,7 @@ export const PALETTES=Object.freeze({
   solar:Object.freeze(["#fff7ad","#fde047","#fbbf24","#fb923c","#f87171","#fda4af","#f5d0fe","#fef3c7"])
 });
 export const PRESETS=Object.freeze({
-  balanced:Object.freeze({schemaVersion:1,effect:"auto",count:1400,force:1.2,trail:.86,size:1.3,palette:"aurora"}),
+  balanced:Object.freeze({schemaVersion:1,effect:"attraction",count:1400,force:1.2,trail:.86,size:1.3,palette:"aurora"}),
   calm:Object.freeze({schemaVersion:1,effect:"auto",count:900,force:.6,trail:.94,size:1.1,palette:"ocean"}),
   energy:Object.freeze({schemaVersion:1,effect:"auto",count:2200,force:2,trail:.8,size:1.6,palette:"neon"}),
   network:Object.freeze({schemaVersion:1,effect:"particle-network",count:1100,force:1,trail:.65,size:1.2,palette:"monochrome"}),

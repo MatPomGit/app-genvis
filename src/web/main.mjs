@@ -9,7 +9,7 @@ const stage = el("stage");
 const overlay=el("trackingOverlay"), overlayCtx=overlay.getContext("2d");
 const diagnosticsButton=el("diagnostics"), trackingInfo=el("trackingInfo"), perfInfo=el("perfInfo");
 const diagnosticRenderer=new DiagnosticRenderer(overlayCtx);
-let diagnosticsEnabled=true;
+let diagnosticsEnabled=false;
 function clearDiagnostics(){
   if(!overlay.hidden)overlayCtx.clearRect(0,0,width,height);
   diagnosticRenderer.reset();overlay.hidden=true;trackingInfo.hidden=true;
@@ -181,7 +181,7 @@ function tick(now) {
   for(const mode of smoothers.keys())if(!engine.effectWeight(mode))smoothers.delete(mode);
   if(canvas.dataset.effect!==engine.effect)canvas.dataset.effect=engine.effect;
   const effectName=effectNames.get(engine.effect)??engine.effect;
-  const info=effectName+" · "+(engine.tracking?(cameraEngaged?"sterowanie ciałem":"sterowanie kursorem"):(cameraEngaged?"spoczynek · oczekuję na detekcję":"spoczynek · porusz kursorem"));
+  const info=effectName+" · "+(engine.tracking?(cameraEngaged?(effect==="attraction"?"sterowanie dłońmi":"sterowanie ciałem"):"sterowanie kursorem"):(cameraEngaged?"spoczynek · oczekuję na detekcję":"spoczynek · porusz kursorem"));
   if(effectInfo.textContent!==info)effectInfo.textContent=info;
   paint(inputChanged&&engine.tracking,dt);
   const inputLabel=engine.tracking?inputKind:"idle";
