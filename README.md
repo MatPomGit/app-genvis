@@ -6,8 +6,8 @@ Interaktywna grafika generatywna sterowana automatyczną analizą ruchu człowie
 
 ## Funkcje prototypu
 
-- Domyślny automatyczny cykl Particle Attraction, Repulsion, Vortex, Flow Field, Gravity, Light Painting, Particle Hands i Particle Network; efekt zmienia się co 20 sekund symulacji.
-- Automatyczne łączenie dłoni, pozy ciała, zgrubnej maski sylwetki (GPU), głowy i dwóch osobnych tęczówek. Dobór wag zależy od efektu i dostępności detekcji. Tryb kursora działa także bez kamery.
+- Domyślne Particle Attraction sterowane wyłącznie dłońmi; opcjonalny cykl ośmiu efektów zmienia efekt co 20 sekund symulacji.
+- W innych, ręcznie wybranych efektach możliwe jest automatyczne łączenie dłoni, pozy, sylwetki, głowy i tęczówek. Tryb kursora działa także bez kamery.
 - Regulacja liczby cząsteczek, siły, smug, rozmiaru i kolorów; pauza, reset, pełny ekran.
 - Automatyczne uruchomienie kamery przy otwarciu widocznej strony, za zgodą przeglądarki; ręczne zatrzymanie i ponowne włączenie. Przetwarzanie lokalne, bez przesyłania klatek i landmarków.
 
@@ -50,7 +50,7 @@ python scripts/roadmap_progress.py
 
 Referencyjne CLI z szablonu służy wyłącznie do testów syntetycznych. Nie jest aplikacją GenVis. Zobacz [testy](docs/testing.md), [prywatność](docs/privacy.md), [wydania](docs/releases.md) i [politykę Pages](docs/pages.md).
 
-Po włączeniu kamery domyślnie pojawia się warstwa Śledzenie: turkusowy szkielet dłoni, żółte kontury twarzy i tęczówki, fioletowy szkielet ciała. Status pokazuje aktualny efekt oraz źródło sterowania. Przycisk Śledzenie wyłącza warstwę bez zmiany automatycznej fuzji. Pozycja tęczówek nie jest skalibrowanym gaze.
+Po włączeniu kamery warstwa Śledzenie pozostaje ukryta. Po ręcznym włączeniu pokazuje: turkusowy szkielet dłoni, żółte kontury twarzy i tęczówki, fioletowy szkielet ciała. Status pokazuje aktualny efekt oraz źródło sterowania. Przycisk Śledzenie przełącza warstwę niezależnie od źródeł sterowania. W Przyciąganiu każda dłoń działa jak kursor (waga 1); bez dłoni pozostaje neutralna animacja. Pozycja tęczówek nie jest skalibrowanym gaze.
 
 Inferencja jest przeniesiona do dedykowanego Web Worker. GPU jest wybierane automatycznie po próbnej inferencji, z fallbackiem CPU dla modeli i jedną próbą odzyskania CPU po awarii GPU podczas pracy; przy niedostępności workera działa ograniczony tryb CPU na głównym wątku. Nagłówek pokazuje wersję, efekt, FPS, liczbę cząsteczek, backend i koszt inferencji. Szczegóły renderu są w podpowiedzi wskaźnika FPS. Zatrzymanie lub odmowa nie uruchamia kolejnej automatycznej próby.
 

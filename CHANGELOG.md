@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- 2026-12-13: domyślne Przyciąganie wyłącznie centrami dłoni o wadze kursora; diagnostyka domyślnie ukryta, inne efekty dostępne w ustawieniach.
+
 - 2026-12-12: smoke Chromium rozdziela limit startu (60 s) od limitu wykonania UI (45 s), z osobną diagnostyką i bez ponawiania testu lub zmiany asercji.
 
 - 2026-12-10: 0.6.0: retry CPU worker, skalowanie wejścia CPU, opcjonalna maska CPU, krótka stabilizacja detekcji, filtr konturów, odrębne profile ośmiu efektów, pomiary kosztu i wersja w nagłówku, uproszczone polskie UI.

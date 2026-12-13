@@ -239,7 +239,10 @@ try {
   const perf=d.getElementById('perfInfo');
   await wait(()=>perf.dataset.inference==='worker'&&Number(perf.dataset.sampled)===3,'worker did not exercise all three models');
   const overlay=d.getElementById('trackingOverlay'),toggle=d.getElementById('diagnostics'),info=d.getElementById('trackingInfo');
-  await wait(()=>!overlay.hidden&&!info.hidden,'diagnostics visible with camera');
+  assert(overlay.hidden&&info.hidden,'diagnostics hidden with active camera by default');
+  assert(!toggle.disabled&&toggle.getAttribute('aria-pressed')==='false','diagnostics disabled by default');
+  assert(d.getElementById('effect').value==='attraction','default attraction');
+  toggle.click();await wait(()=>!overlay.hidden&&!info.hidden,'diagnostics opt-in');
   assert(info.textContent.includes('Dłonie:')&&info.textContent.includes('twarz:')&&info.textContent.includes('ciało:'),'per-modality status');
   assert(!toggle.disabled&&toggle.getAttribute('aria-pressed')==='true','diagnostics enabled');
   toggle.click();assert(overlay.hidden&&info.hidden,'diagnostics disable clears display');

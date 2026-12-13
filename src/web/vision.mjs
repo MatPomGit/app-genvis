@@ -76,6 +76,7 @@ const factors={
 export function fuseSources(groups,effect="attraction"){
   const face=groups.face??[];
   const hands=(groups.hand??[]).filter(p=>p.active&&valid(p)&&Number.isFinite(p.weight)&&p.weight>0);
+  if(effect==="attraction")return hands.map(p=>({x:p.x,y:p.y,active:true,channel:"hand",weight:1}));
   let items=[...hands,...face,...(groups.pose??[]).filter(p=>p.kind!=="pose-head"||!face.some(q=>q.kind==="head")),...(groups.silhouette??[])];
   if(hands.length&&effect==="particle-hands"){
     items=hands.flatMap(p=>p.tips?.length?[p,...p.tips].map(q=>({...q,weight:p.weight/(p.tips.length+1),kind:"hand",active:true})): [p]);
